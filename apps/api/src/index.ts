@@ -749,6 +749,35 @@ app.post('/api/orders', authenticate, async (req: AuthRequest, res, next) => {
   } catch (error) { return next(error); }
 });
 
+app.post('/api/orders/:orderId/reorder', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const userId = req.userId!;
+    const result = await prisma.$transaction(async tx => {
+      const previous = await tx.order.findFirst({ where: { id: req.params.orderId, userId }, include: { restaurant: true, items: { include: { dish: true } } } });
+      if (!previous) throw Object.assign(new Error('Order not found'), { statusCode: 404 });
+      if (!previous.items.length) throw Object.assign(new Error('This order has no items to reorder'), { statusCode: 400 });
+      if (!previous.restaurant.isOpen) throw Object.assign(new Error('This restaurant is currently listed as closed'), { statusCode: 409 });
+      const profile = await tx.profile.findUnique({ where: { userId } });
+      if (!profile) throw Object.assign(new Error('User profile not found'), { statusCode: 404 });
+      for (const item of previous.items) {
+        if (item.dish.restaurantId !== previous.restaurantId) throw Object.assign(new Error('Order contains an invalid restaurant item'), { statusCode: 409 });
+        if (!dietAllows(profile.diet, item.dish.vegType, item.dish.jainFriendly)) throw Object.assign(new Error(`${item.dish.name} no longer matches your saved diet`), { statusCode: 409 });
+        if (allergenConflict(profile.allergens, item.dish.allergens)) throw Object.assign(new Error(`${item.dish.name} conflicts with an allergen in your profile`), { statusCode: 409 });
+      }
+      let cart = await tx.cart.findFirst({ where: { userId }, orderBy: { updatedAt: 'desc' } });
+      if (!cart) cart = await tx.cart.create({ data: { userId } });
+      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await tx.cartItem.createMany({ data: previous.items.map(item => ({ cartId: cart!.id, dishId: item.dishId, quantity: item.quantity })) });
+      await tx.orderConfirmation.updateMany({ where: { userId, consumedAt: null }, data: { consumedAt: new Date() } });
+      const refreshed = await tx.cart.findUnique({ where: { id: cart.id }, include: { items: { include: { dish: { include: { restaurant: true } } } } } });
+      if (!refreshed) throw Object.assign(new Error('Could not rebuild cart'), { statusCode: 500 });
+      const total = refreshed.items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
+      return { cart: { id: refreshed.id, items: refreshed.items, itemCount: refreshed.items.reduce((sum, item) => sum + item.quantity, 0), total }, restaurant: previous.restaurant.name };
+    });
+    return res.json({ ...result, message: 'Previous items were checked against your current diet and allergen profile and added to your cart. Review before placing a new order.' });
+  } catch (error) { return next(error); }
+});
+
 app.get('/api/orders', authenticate, async (req: AuthRequest, res, next) => {
   try {
     const orders = await prisma.order.findMany({
