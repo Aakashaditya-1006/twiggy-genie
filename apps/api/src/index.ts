@@ -758,15 +758,8 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
     return res.status(400).json({ error: 'Invalid chat request', details: parsed.error.flatten() });
   }
 
-  const bearer = /^Bearer\\s+(.+)$/i.exec(req.header('authorization') ?? '')?.[1];
+  const bearer = /^Bearer\s+(.+)$/i.exec(req.header('authorization') ?? '')?.[1];
   if (!bearer) return res.status(401).json({ error: 'Bearer token required' });
-
-  res.status(200);
-  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
-  res.flushHeaders?.();
 
   const startedAt = Date.now();
   const model = process.env.OPENAI_MODEL ?? 'gpt-6.3-astra';
@@ -779,6 +772,13 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
     defaultBudgetINR: authenticatedProfile.budget,
     address: authenticatedProfile.address
   })}`;
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
   const inputCostPerMillion = Number(process.env.OPENAI_INPUT_COST_PER_1M ?? 8);
   const outputCostPerMillion = Number(process.env.OPENAI_OUTPUT_COST_PER_1M ?? 40);
   const userMessages = parsed.data.messages.filter(message => message.role === 'user');
