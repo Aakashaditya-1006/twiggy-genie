@@ -751,8 +751,10 @@ function isExplicitApproval(value: string | undefined) {
 }
 
 app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
-  if (!process.env.OPENAI_API_KEY) {
-    return res.status(503).json({ error: 'OPENAI_API_KEY is not configured on the server' });
+  const aiProvider = (process.env.AI_PROVIDER ?? (process.env.GROQ_API_KEY ? 'groq' : 'openai')).toLowerCase();
+  const aiApiKey = aiProvider === 'groq' ? process.env.GROQ_API_KEY : process.env.OPENAI_API_KEY;
+  if (!['groq', 'openai'].includes(aiProvider)) {
+    return res.status(500).json({ error: 'AI_PROVIDER must be either groq or openai' });
   }
 
   const parsed = chatRequestSchema.safeParse(req.body);
@@ -764,7 +766,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
   if (!bearer) return res.status(401).json({ error: 'Bearer token required' });
 
   const startedAt = Date.now();
-  const model = process.env.OPENAI_MODEL ?? 'gpt-6.3-astra';
+  const model = process.env.AI_MODEL ?? (aiProvider === 'groq' ? 'openai/gpt-oss-120b' : (process.env.OPENAI_MODEL ?? 'gpt-6.3-astra'));
   let authenticatedProfile: Awaited<ReturnType<typeof prisma.profile.findUnique>>;
   try {
     authenticatedProfile = await prisma.profile.findUnique({ where: { userId: req.userId! } });
@@ -824,15 +826,155 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
     let previousResponseId: string | undefined;
     let finished = false;
 
-    sendSse(res, 'start', { model });
+    sendSse(res, 'start', { model: aiApiKey ? model : 'rule-based-fallback' });
+
+    if (!aiApiKey) {
+      const latestText = latestUserMessage ?? '';
+      const lower = latestText.toLowerCase();
+      let answer = '';
+      let fallbackToolCount = 0;
+      let recentSearch = [...toolHistory].reverse().find(entry => entry.name === 'search_restaurants')?.result as any;
+      let recentMenu = [...toolHistory].reverse().find(entry => entry.name === 'get_menu')?.result as any;
+      const runFallbackTool = async (name: string, args: Record<string, unknown>) => {
+        fallbackToolCount += 1;
+        sendSse(res, 'tool_start', { name, arguments: args });
+        try {
+          const raw = await mcpClient!.callTool({ name, arguments: args });
+          const payload = parseToolPayload(raw) as any;
+          const isError = raw.isError === true || Boolean(payload?.error);
+          sendSse(res, 'tool_result', {
+            name, result: payload, isError,
+            ...(name === 'preview_order' && !isError ? { userMessageCountAtCall: userMessages.length } : {})
+          });
+          return { payload, isError };
+        } catch (error) {
+          const payload = { error: error instanceof Error ? error.message : 'MCP tool execution failed' };
+          sendSse(res, 'tool_result', { name, result: payload, isError: true });
+          return { payload, isError: true };
+        }
+      };
+
+      const searchRestaurants = async () => {
+        const cuisines = ['south indian', 'north indian', 'chinese', 'italian', 'mexican', 'thai', 'continental', 'pizza', 'biryani'];
+        const cuisine = cuisines.find(value => lower.includes(value));
+        const result = await runFallbackTool('search_restaurants', {
+          city: authenticatedProfile!.city,
+          ...(cuisine ? { cuisine } : {}),
+          vegOnly: authenticatedProfile!.diet === 'veg' || authenticatedProfile!.diet === 'jain' || /vegetarian|\\bveg\\b/.test(lower),
+          limit: 10
+        });
+        recentSearch = result.payload;
+        return result.payload;
+      };
+
+      if (/\\b(cart|basket)\\b/.test(lower) && /show|view|check|my|what|current|review/.test(lower)) {
+        const result = await runFallbackTool('view_cart', {});
+        const cart = (result.payload as any)?.cart;
+        answer = result.isError ? 'I could not retrieve your cart. ' + String((result.payload as any)?.error ?? '') :
+          cart?.items?.length
+            ? 'Your cart contains: ' + cart.items.map((item: any) => String(item.quantity) + ' × ' + String(item.dish?.name ?? 'item') + ' (₹' + String(item.dish?.price ?? '?') + ' each)').join('; ') + '. Total: ₹' + String(cart.total) + '.'
+            : 'Your cart is currently empty.';
+      } else if (/\\b(menu|dishes|what do they serve)\\b/.test(lower)) {
+        if (!recentSearch?.restaurants?.length) recentSearch = await searchRestaurants();
+        const restaurants = recentSearch?.restaurants ?? [];
+        const chosen = restaurants.find((r: any) => lower.includes(String(r.name).toLowerCase())) ?? restaurants[0];
+        if (!chosen?.id) {
+          answer = 'I could not identify a restaurant. Search for restaurants first, then ask for its menu.';
+        } else {
+          const result = await runFallbackTool('get_menu', { restaurantId: chosen.id, limit: 30 });
+          recentMenu = result.payload;
+          const dishes = (result.payload as any)?.dishes ?? [];
+          answer = result.isError ? 'Menu lookup failed: ' + String((result.payload as any)?.error ?? '') :
+            'Menu for ' + String(chosen.name) + ': ' + dishes.slice(0, 12).map((d: any) =>
+              String(d.name) + ' — ₹' + String(d.price) + (d.eligibleForProfile === false ? ' (not eligible for your profile)' : '')
+            ).join('; ') + '. Only dishes marked eligible can be added.';
+        }
+      } else if (/\\b(add|put)\\b/.test(lower) && /\\b(cart|basket)\\b/.test(lower)) {
+        if (!recentMenu?.dishes?.length) {
+          if (!recentSearch?.restaurants?.length) recentSearch = await searchRestaurants();
+          const restaurant = recentSearch?.restaurants?.[0];
+          if (restaurant?.id) {
+            const menuResult = await runFallbackTool('get_menu', { restaurantId: restaurant.id, limit: 50 });
+            recentMenu = menuResult.payload;
+          }
+        }
+        const dishes = recentMenu?.dishes ?? [];
+        const dish = dishes.find((d: any) => d.eligibleForProfile !== false && lower.includes(String(d.name).toLowerCase()));
+        if (!dish) {
+          answer = 'I cannot safely identify an eligible dish from the current menu. Ask me to show the menu, then enter the exact dish name and quantity.';
+        } else {
+          const quantityMatch = lower.match(/\\b(\\d{1,2})\\s*(?:x|×)?\\b/);
+          const quantity = quantityMatch ? Math.max(1, Math.min(20, Number(quantityMatch[1]))) : 1;
+          const budget = extractExplicitBudget(parsed.data.messages);
+          const result = await runFallbackTool('add_to_cart', {
+            dishId: dish.id, quantity, ...(budget !== undefined ? { maxTotal: budget } : {})
+          });
+          answer = result.isError ? 'I could not add that dish: ' + String((result.payload as any)?.error ?? 'request failed') :
+            'Added ' + String(quantity) + ' × ' + String(dish.name) + ' to your cart. I have not placed an order.';
+        }
+      } else if (/preview|checkout|review.*order|prepare.*order/.test(lower)) {
+        const result = await runFallbackTool('preview_order', {});
+        const preview = result.payload as any;
+        if (result.isError) answer = 'I could not create an order preview: ' + String(preview?.error ?? 'request failed');
+        else answer = 'Order preview created. Total: ₹' + String(preview?.order?.total ?? '?') +
+          '. Review the items and delivery address shown in the order preview panel. No order has been placed. Confirm separately if you want to proceed.';
+      } else if (isExplicitApproval(latestUserMessage) && latestPreview?.confirmationId) {
+        const previewUserCount = latestPreviewEntry?.userMessageCountAtCall ?? userMessages.length;
+        const approvalsAfterPreview = userMessages.slice(previewUserCount);
+        const isHighValue = latestPreview?.requiresAdditionalHighValueApproval === true ||
+          Number(latestPreview?.order?.total ?? 0) > 2000;
+        if (isHighValue && approvalsAfterPreview.filter(message => isExplicitApproval(message.content)).length < 2) {
+          answer = 'This order exceeds ₹2,000 and requires a second separate approval. Please review the preview and confirm once more.';
+        } else {
+          const result = await runFallbackTool('place_order', {
+            confirmationId: latestPreview.confirmationId,
+            ...(isHighValue ? { highValueApproval: true } : {})
+          });
+          answer = result.isError ? 'Order placement was blocked: ' + String((result.payload as any)?.error ?? 'request failed') :
+            'Order placed successfully. Order ID: ' + String((result.payload as any)?.order?.id ?? 'returned by the order service') + '.';
+        }
+      } else if (/\\b(track|tracking|status)\\b/.test(lower)) {
+        const listed = await runFallbackTool('list_orders', {});
+        const orders = (listed.payload as any)?.orders ?? [];
+        const orderId = orders[0]?.id;
+        if (!orderId) answer = 'There are no orders available to track on this account.';
+        else {
+          const result = await runFallbackTool('track_order', { orderId });
+          answer = result.isError ? 'Tracking failed: ' + String((result.payload as any)?.error ?? '') :
+            'Latest order status: ' + String((result.payload as any)?.order?.status ?? 'Unknown') + '.';
+        }
+      } else {
+        const result = await searchRestaurants();
+        const restaurants = (result as any)?.restaurants ?? [];
+        answer = restaurants.length
+          ? 'Restaurants in ' + authenticatedProfile!.city + ': ' + restaurants.slice(0, 8).map((r: any) =>
+              String(r.name) + ' (' + String(r.cuisine ?? 'varied cuisine') + ', rating ' + String(r.rating ?? '—') + '/5)'
+            ).join('; ') + '. Ask for a restaurant menu to continue.'
+          : 'I could not find matching restaurants. Try specifying a cuisine or another city.';
+      }
+
+      sendSse(res, 'token', { text: answer });
+      sendSse(res, 'done', {
+        responseId: 'rule-based',
+        toolCalls: fallbackToolCount,
+        usage: { inputTokens: 0, outputTokens: 0, estimatedCostUsd: 0 },
+        latencyMs: Date.now() - startedAt,
+        mode: 'rule-based-fallback'
+      });
+      res.end();
+      return;
+    }
 
     for (let round = 0; round < 6 && !finished; round++) {
-      const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+      const openai = new OpenAI({
+        apiKey: aiApiKey ?? 'rule-based-fallback',
+        ...(aiProvider === 'groq' ? { baseURL: 'https://api.groq.com/openai/v1' } : {})
+      });
       const stream = await openai.responses.create({
         model,
         instructions: `${AGENT_INSTRUCTIONS}\n\n${profileContext}`,
         input,
-        ...(previousResponseId ? { previous_response_id: previousResponseId } : {}),
+        ...(aiProvider === 'groq' ? {} : (previousResponseId ? { previous_response_id: previousResponseId } : {})),
         tools: openAiTools as any,
         tool_choice: 'auto',
         parallel_tool_calls: false,
@@ -864,7 +1006,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
       }
 
       // Continue from the completed response with one output for every function call.
-      input = [];
+      input = aiProvider === 'groq' ? [...input, ...(completed.output ?? [])] : [];
       for (const call of calls) {
         toolCount += 1;
         if (toolCount > 8) throw new Error('Tool-call safety limit reached for this turn');
