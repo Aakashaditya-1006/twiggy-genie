@@ -30,3 +30,51 @@
 /* Profile location capture */
 .location-button { width: 100%; justify-content: center; margin-top: 10px; }
 .location-status { margin: 8px 0 0; color: var(--muted, #9a9a92); font-size: 12px; line-height: 1.45; }
+
+
+/* Restaurant Explorer */
+.explore-trigger{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,#30332b);background:rgba(180,210,120,.08);color:var(--text,#f2f3ed);padding:9px 13px;border-radius:999px;font-size:12px;cursor:pointer}
+.explore-trigger:hover{background:rgba(180,210,120,.15);border-color:var(--accent,#b7d77c)}
+.explorer-backdrop{position:fixed;inset:0;z-index:60;background:rgba(5,8,5,.82);backdrop-filter:blur(12px);display:flex;justify-content:center;align-items:stretch;padding:22px}
+.explorer-panel{width:min(1240px,100%);height:100%;background:#111510;border:1px solid #30382c;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 90px rgba(0,0,0,.5)}
+.explorer-header{display:flex;justify-content:space-between;align-items:flex-start;padding:24px 28px 18px;border-bottom:1px solid #293027;gap:20px}
+.explorer-header h2{font-size:23px;margin:6px 0}
+.explorer-header p{font-size:12px;color:#92998b;margin:0}
+.explorer-content,.explorer-detail{padding:22px 28px;overflow:auto;flex:1}
+.explorer-filters{display:grid;grid-template-columns:minmax(200px,2fr) repeat(4,minmax(120px,1fr)) auto;gap:10px;align-items:end}
+.explorer-filters label,.menu-filter-row label{display:flex;flex-direction:column;gap:7px;color:#9ca391;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.explorer-filters select,.explorer-filters input,.menu-filter-row select,.menu-filter-row input{width:100%;min-width:0;background:#191f18;border:1px solid #343d30;border-radius:9px;padding:11px 10px;color:#edf0e7;font-size:12px;outline:none}
+.explorer-search{display:flex!important;flex-direction:row!important;align-items:center;gap:9px;background:#191f18;border:1px solid #343d30;border-radius:9px;padding:0 10px;color:#9ca391}
+.explorer-search input{border:0;padding-left:0;background:transparent}
+.explorer-filters .outline-button,.menu-filter-row .outline-button{height:38px;white-space:nowrap}
+.dataset-notice{display:flex;align-items:center;gap:8px;margin:17px 0;color:#aeb89f;background:rgba(168,193,125,.07);border:1px solid rgba(168,193,125,.16);padding:10px 12px;border-radius:9px;font-size:11px}
+.restaurant-grid,.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:15px}
+.restaurant-card,.menu-card{background:#171d16;border:1px solid #30382d;border-radius:13px;padding:16px;min-width:0}
+.restaurant-card-top,.menu-card-top{display:flex;align-items:center;justify-content:space-between}
+.restaurant-card .restaurant-symbol{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#242d20;color:#b7d77c}
+.rating-pill,.menu-rating{display:inline-flex;align-items:center;gap:5px;color:#d8e6b7;font-size:12px}
+.restaurant-card h3,.menu-card h3{font-size:15px;margin:14px 0 5px;color:#f0f2e9}
+.restaurant-card p,.menu-card p{font-size:11px;color:#92998b;margin:0}
+.restaurant-card-meta{display:flex;justify-content:space-between;gap:8px;margin:16px 0;color:#aab29e;font-size:10px}
+.restaurant-menu-button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;border:0;border-top:1px solid #30382d;background:transparent;color:#c5df91;font-size:12px;cursor:pointer}
+.explorer-error{margin:14px 0;padding:11px 13px;border:1px solid rgba(220,130,100,.3);background:rgba(160,70,50,.1);border-radius:9px;color:#f0b3a0;font-size:12px}
+.explorer-empty{min-height:170px;display:flex;align-items:center;justify-content:center;gap:10px;color:#a2aa99;font-size:13px}
+.explorer-detail{padding-top:16px}
+.explorer-back{display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;color:#bddb8d;padding:5px 0 14px;cursor:pointer;font-size:12px}
+.restaurant-detail-meta{display:flex;flex-wrap:wrap;gap:9px;margin:5px 0 14px}
+.restaurant-detail-meta span{display:inline-flex;align-items:center;gap:5px;border:1px solid #30382d;background:#1a2118;padding:7px 9px;border-radius:999px;color:#bdc7b1;font-size:11px}
+.restaurant-description{font-size:13px;line-height:1.6;color:#aab29e;max-width:850px}
+.menu-filter-row{display:grid;grid-template-columns:repeat(3,minmax(100px,1fr)) auto;gap:10px;align-items:end;padding:15px 0;border-top:1px solid #30382d;border-bottom:1px solid #30382d;margin:18px 0}
+.menu-card{display:flex;flex-direction:column;min-height:175px}
+.diet-tag{font-size:9px;font-weight:700;letter-spacing:.08em;border:1px solid #4a6040;color:#c4e39b;padding:4px 7px;border-radius:5px}
+.diet-tag.egg{border-color:#8c7543;color:#e4c780}.diet-tag.nonveg{border-color:#8e5147;color:#e5a092}
+.menu-card small{font-size:10px;color:#cf9b83;margin-top:8px}
+.menu-card-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:14px}
+.menu-card-bottom>strong{font-size:15px;color:#f0f2e9}
+.add-dish-button{display:inline-flex;align-items:center;gap:5px;border:1px solid #586d42;background:#28351f;color:#d4e8b4;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}
+.add-dish-button:disabled{opacity:.55;cursor:wait}
+.menu-blocked{opacity:.58}
+.blocked-label{font-size:9px;color:#e3a28f;text-align:right;max-width:110px}
+.explorer-footer{display:flex;justify-content:space-between;gap:15px;padding:12px 28px;border-top:1px solid #293027;color:#8f9887;font-size:10px}
+@media(max-width:900px){.explorer-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.explorer-search{grid-column:1/-1}.restaurant-grid,.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.explorer-backdrop{padding:0}.explorer-panel{border-radius:0;border:0}.explorer-header{padding:18px}.explorer-content,.explorer-detail{padding:16px}.explorer-filters,.menu-filter-row{grid-template-columns:1fr 1fr}.explorer-search{grid-column:1/-1}.restaurant-grid,.menu-grid{grid-template-columns:1fr}.explorer-footer{padding:11px 16px;flex-direction:column;gap:5px}.explore-trigger{padding:8px;font-size:0}.explore-trigger svg{width:17px;height:17px}}
