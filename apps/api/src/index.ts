@@ -339,13 +339,39 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
       const allowed = new Set(ids.map(x => x.restaurantId));
       filtered = filtered.filter(r => allowed.has(r.id));
     }
-    if (q.maxDistanceKm !== undefined && profile.lat !== null && profile.lng !== null) {
-      filtered = filtered.map(r => ({ ...r, distanceKm: distanceKm(profile.lat!, profile.lng!, r.lat, r.lng) }))
-        .filter(r => r.distanceKm <= q.maxDistanceKm!);
+    if (q.maxDistanceKm !== undefined && (profile.lat === null || profile.lng === null)) {
+      return res.status(400).json({ error: 'Set profile latitude and longitude before using maxDistanceKm' });
     }
     const total = filtered.length;
-    const data = filtered.slice(q.offset, q.offset + q.limit);
-    return res.json({ restaurants: data, pagination: { total, limit: q.limit, offset: q.offset } });
+    const page = filtered.slice(q.offset, q.offset + q.limit);
+    const prepStats = page.length
+      ? await prisma.dish.groupBy({
+          by: ['restaurantId'],
+          where: { restaurantId: { in: page.map(r => r.id) } },
+          _min: { prepMinutes: true }
+        })
+      : [];
+    const prepByRestaurant = new Map(prepStats.map(x => [x.restaurantId, x._min.prepMinutes ?? null]));
+    const data = page.map(r => {
+      const km = profile.lat !== null && profile.lng !== null
+        ? distanceKm(profile.lat, profile.lng, r.lat, r.lng)
+        : null;
+      const travelMinutes = km === null ? null : Math.ceil(km / 20 * 60);
+      return {
+        ...r,
+        distanceKm: km === null ? undefined : Number(km.toFixed(2)),
+        estimatedTravelMinutes: travelMinutes,
+        minimumPrepMinutes: prepByRestaurant.get(r.id) ?? null,
+        estimatedTotalMinutes: travelMinutes === null || prepByRestaurant.get(r.id) === null || prepByRestaurant.get(r.id) === undefined
+          ? null
+          : travelMinutes + prepByRestaurant.get(r.id)!
+      };
+    }).filter(r => q.maxDistanceKm === undefined || (r.distanceKm !== undefined && r.distanceKm <= q.maxDistanceKm));
+    return res.json({
+      restaurants: data,
+      pagination: { total: q.maxDistanceKm === undefined ? total : data.length, limit: q.limit, offset: q.offset },
+      estimateNote: 'Travel time is an estimate using a 20 km/h city-average assumption; minimum prep time is the fastest listed dish.'
+    });
   } catch (error) { return next(error); }
 });
 
