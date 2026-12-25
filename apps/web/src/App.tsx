@@ -664,10 +664,6 @@ export default function App() {
                 </>
               ) : <div className="empty-state"><div><ShoppingBag size={24} /></div><strong>Your cart is empty</strong><p>Ask Genie to find a dish that matches your preferences.</p></div>}
             </div>
-          ) : (
-            <div className="side-content">
-              {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><div className="order-card-actions"><button onClick={() => void openOrderTracking(order.id)}>View tracking <ArrowUp size={12} /></button><button disabled={reorderBusy === order.id} onClick={() => void reorderPreviousOrder(order.id)}>{reorderBusy === order.id ? 'Adding…' : 'Reorder'}</button></div></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Completed orders will appear here.</p></div>}
-            </div>
           ) : activeTab === 'orders' ? (
             <div className="side-content">
               {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><div className="order-card-actions"><button onClick={() => void openOrderTracking(order.id)}>View tracking <ArrowUp size={12} /></button><button disabled={reorderBusy === order.id} onClick={() => void reorderPreviousOrder(order.id)}>{reorderBusy === order.id ? 'Adding…' : 'Reorder'}</button></div></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Your order history will appear here.</p></div>}
