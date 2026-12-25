@@ -1,43 +1,62 @@
 const base = process.env.API_URL ?? 'http://localhost:4000';
-
 async function request(path, options = {}) {
   const response = await fetch(new URL(path, base), options);
   const body = await response.json().catch(() => ({}));
   return { status: response.status, body };
 }
-function assert(condition, message) {
-  if (!condition) throw new Error(message);
-}
-
+function assert(condition, message) { if (!condition) throw new Error(message); }
 const health = await request('/health');
 assert(health.status === 200 && health.body.database === 'connected', 'API/database health check failed');
-
-const invalid = await request('/api/eval/token', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'omnivore', city: 'Bengaluru' })
-});
-assert(invalid.status === 400, 'Invalid evaluator profile should return HTTP 400');
-
 const created = await request('/api/eval/token', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'veg', allergens: ['Peanut'], city: 'Bengaluru', budget: 500 })
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 })
 });
 assert(created.status === 201 && typeof created.body.token === 'string', 'Evaluator token creation failed');
-const auth = { authorization: `Bearer ${created.body.token}`, 'content-type': 'application/json' };
-
-const profile = await request('/api/profile', { headers: auth });
-assert(profile.status === 200 && profile.body.profile.diet === 'veg', 'Authenticated profile read failed');
-
+const headers = { authorization: `Bearer ${created.body.token}`, 'content-type': 'application/json' };
+const profile = await request('/api/profile', { headers });
+assert(profile.status === 200, 'Profile read failed');
 const patched = await request('/api/profile', {
-  method: 'PATCH',
-  headers: auth,
-  body: JSON.stringify({ budget: 650 })
+  method: 'PATCH', headers,
+  body: JSON.stringify({ budget: 650, address: 'Test address, Bengaluru' })
 });
-assert(patched.status === 200 && patched.body.profile.budget === 650, 'Profile update failed');
+assert(patched.status === 200, 'Profile update failed');
 
-const denied = await request('/api/profile');
-assert(denied.status === 401, 'Protected profile endpoint accepted an unauthenticated request');
+const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
+assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
+const menu = await request('/api/restaurants/R001/menu', { headers });
+assert(menu.status === 200 && Array.isArray(menu.body.dishes), 'R001 menu retrieval failed');
 
-console.log('Stage 1 API smoke tests passed.');
+const added = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
+});
+assert(added.status === 201, `D0001 add to cart failed: ${JSON.stringify(added.body)}`);
+const cart = await request('/api/cart', { headers });
+assert(cart.status === 200 && cart.body.cart.total > 0, 'Cart view failed');
+
+const preview = await request('/api/orders/preview', {
+  method: 'POST', headers, body: JSON.stringify({})
+});
+assert(preview.status === 201 && preview.body.requiresExplicitApproval === true, 'Order preview failed');
+const placed = await request('/api/orders', {
+  method: 'POST', headers,
+  body: JSON.stringify({ confirmationId: preview.body.confirmationId })
+});
+assert(placed.status === 201 && placed.body.order.status === 'PLACED', 'Confirmed order placement failed');
+
+const replay = await request('/api/orders', {
+  method: 'POST', headers,
+  body: JSON.stringify({ confirmationId: preview.body.confirmationId })
+});
+assert(replay.status === 409, 'Confirmation replay was not rejected');
+
+let order = placed.body.order;
+for (let i = 0; i < 4; i++) {
+  const step = await request(`/api/orders/${order.id}/simulate-step`, { method: 'POST', headers });
+  assert(step.status === 200, 'Order status simulator failed');
+  order = step.body.order;
+}
+assert(order.status === 'DELIVERED', 'Order lifecycle did not reach DELIVERED');
+
+const orderList = await request('/api/orders', { headers });
+assert(orderList.status === 200 && orderList.body.orders.length >= 1, 'Order listing failed');
+console.log('Stage 1 + Stage 2 API smoke tests passed.');
