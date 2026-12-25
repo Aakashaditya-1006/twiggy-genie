@@ -90,6 +90,12 @@ const favoriteAdded = await request('/api/favorites/restaurants/R001', { method:
 assert(favoriteAdded.status === 201, 'Restaurant favourite could not be saved');
 const favorites = await request('/api/favorites/restaurants', { headers });
 assert(favorites.status === 200 && favorites.body.favorites.some(item => item.restaurantId === 'R001'), 'Saved restaurant was not returned');
+const dishFavorite = await request('/api/favorites/dishes/D0001', { method: 'POST', headers });
+assert(dishFavorite.status === 201, 'Dish favourite could not be saved');
+const dishFavorites = await request('/api/favorites/dishes', { headers });
+assert(dishFavorites.status === 200 && dishFavorites.body.favorites.some(item => item.dishId === 'D0001'), 'Saved dish was not returned');
+const dishFavoriteRemoved = await request('/api/favorites/dishes/D0001', { method: 'DELETE', headers });
+assert(dishFavoriteRemoved.status === 200, 'Dish favourite could not be removed');
 const favoriteRemoved = await request('/api/favorites/restaurants/R001', { method: 'DELETE', headers });
 assert(favoriteRemoved.status === 200, 'Restaurant favourite could not be removed');
 const savedAddress = await request('/api/addresses', { method: 'POST', headers, body: JSON.stringify({ label: 'Home', addressLine: '12 Test Street, Bengaluru 560001', city: 'Bengaluru', isDefault: true }) });
@@ -147,4 +153,4 @@ const approvedHighOrder = await request('/api/orders', {
 });
 assert(approvedHighOrder.status === 201, 'High-value order failed after explicit second-approval flag');
 
-console.log('API smoke tests passed: auth, profile, catalog, guardrails, order preview and lifecycle, reorder, favourites, saved addresses, chat history and high-value approval.');
+console.log('API smoke tests passed: auth, profile, catalog, guardrails, order preview and lifecycle, reorder, restaurant and dish favourites, saved addresses, chat history and high-value approval.');
