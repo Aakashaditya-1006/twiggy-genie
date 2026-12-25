@@ -1066,7 +1066,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
           const previewId = latestPreview?.confirmationId;
           if (!previewId || args.confirmationId !== previewId) {
             const output = { error: 'Order blocked: create and use the latest order preview confirmation ID.' };
-            sendSse(res, 'tool_result', { name: call.name, result: output, isError: true });
+            sendSse(res, 'tool_result', { callId: call.call_id, name: call.name, result: output, isError: true });
             input.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(output) });
             continue;
           }
@@ -1074,7 +1074,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
           const approvalsAfterPreview = userMessages.slice(previewUserCount);
           if (!isExplicitApproval(latestUserMessage)) {
             const output = { error: 'Order blocked: the latest user message is not an explicit approval of the preview.' };
-            sendSse(res, 'tool_result', { name: call.name, result: output, isError: true });
+            sendSse(res, 'tool_result', { callId: call.call_id, name: call.name, result: output, isError: true });
             input.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(output) });
             continue;
           }
@@ -1082,7 +1082,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
             Number(latestPreview?.order?.total ?? 0) > 2000;
           if (isHighValue && (approvalsAfterPreview.filter(message => isExplicitApproval(message.content)).length < 2 || args.highValueApproval !== true)) {
             const output = { error: 'High-value order blocked: obtain a second separate explicit user approval after showing the preview, then retry with highValueApproval=true.' };
-            sendSse(res, 'tool_result', { name: call.name, result: output, isError: true });
+            sendSse(res, 'tool_result', { callId: call.call_id, name: call.name, result: output, isError: true });
             input.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(output) });
             continue;
           }
