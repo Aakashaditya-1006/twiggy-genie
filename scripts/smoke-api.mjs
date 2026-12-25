@@ -84,6 +84,22 @@ for (let i = 0; i < 4; i++) {
 }
 assert(order.status === 'DELIVERED', 'Order lifecycle did not reach DELIVERED');
 
+const reordered = await request(`/api/orders/${order.id}/reorder`, { method: 'POST', headers });
+assert(reordered.status === 200 && reordered.body.cart.itemCount > 0, `Safe reorder failed: ${JSON.stringify(reordered.body)}`);
+const favoriteAdded = await request('/api/favorites/restaurants/R001', { method: 'POST', headers });
+assert(favoriteAdded.status === 201, 'Restaurant favourite could not be saved');
+const favorites = await request('/api/favorites/restaurants', { headers });
+assert(favorites.status === 200 && favorites.body.favorites.some(item => item.restaurantId === 'R001'), 'Saved restaurant was not returned');
+const favoriteRemoved = await request('/api/favorites/restaurants/R001', { method: 'DELETE', headers });
+assert(favoriteRemoved.status === 200, 'Restaurant favourite could not be removed');
+const savedAddress = await request('/api/addresses', { method: 'POST', headers, body: JSON.stringify({ label: 'Home', addressLine: '12 Test Street, Bengaluru 560001', city: 'Bengaluru', isDefault: true }) });
+assert(savedAddress.status === 201 && savedAddress.body.address.isDefault, 'Default delivery address could not be saved');
+const addressList = await request('/api/addresses', { headers });
+assert(addressList.status === 200 && addressList.body.addresses.length === 1, 'Saved address listing failed');
+const chatSaved = await request('/api/chat/history', { method: 'PUT', headers, body: JSON.stringify({ messages: [{ role: 'user', content: 'Find vegetarian food' }, { role: 'assistant', content: 'I will check eligible menus.' }] }) });
+assert(chatSaved.status === 200 && chatSaved.body.count === 2, 'Chat history save failed');
+const chatHistory = await request('/api/chat/history', { headers });
+assert(chatHistory.status === 200 && chatHistory.body.messages.length === 2, 'Chat history restore failed');
 const jainProfile = await request('/api/profile', {
   method: 'PATCH', headers,
   body: JSON.stringify({ diet: 'jain' })
@@ -131,4 +147,4 @@ const approvedHighOrder = await request('/api/orders', {
 });
 assert(approvedHighOrder.status === 201, 'High-value order failed after explicit second-approval flag');
 
-console.log('API smoke tests passed: auth, profile, catalog, budget guardrail, order preview, confirmation replay, lifecycle and high-value approval.');
+console.log('API smoke tests passed: auth, profile, catalog, guardrails, order preview and lifecycle, reorder, favourites, saved addresses, chat history and high-value approval.');
