@@ -21,7 +21,7 @@ app.use(express.json({ limit: '1mb' }));
 
 type AuthRequest = Request & { userId?: string };
 
-const profileSchema = z.object({
+const profileBaseSchema = z.object({
   diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']).default('veg'),
   allergens: z.array(z.string().trim().min(1).max(50)).default([]),
   city: z.enum(['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']),
@@ -29,7 +29,8 @@ const profileSchema = z.object({
   address: z.string().trim().min(1).max(300).optional(),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional()
-}).superRefine((value, ctx) => {
+});
+const profileSchema = profileBaseSchema.superRefine((value, ctx) => {
   if ((value.lat === undefined) !== (value.lng === undefined)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'lat and lng must be supplied together', path: ['lat'] });
   }
@@ -180,10 +181,13 @@ app.get('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
   }
 });
 
-const profileUpdateSchema = profileSchema.partial().strict().refine(
-  value => Object.keys(value).length > 0,
-  'At least one profile field is required'
-);
+const profileUpdateSchema = profileBaseSchema.partial().strict()
+  .superRefine((value, ctx) => {
+    if ((value.lat === undefined) !== (value.lng === undefined)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'lat and lng must be supplied together', path: ['lat'] });
+    }
+  })
+  .refine(value => Object.keys(value).length > 0, 'At least one profile field is required');
 
 app.patch('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
   try {
