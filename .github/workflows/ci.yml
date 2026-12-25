@@ -9,6 +9,21 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: twiggy
+          POSTGRES_PASSWORD: twiggy_ci_password
+          POSTGRES_DB: twiggy
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U twiggy -d twiggy" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://twiggy:twiggy_ci_password@localhost:5432/twiggy?schema=public
+      JWT_SECRET: ci-only-secret-value-that-is-long-enough
+      MCP_API_BASE_URL: http://localhost:4000
+      MCP_PORT: 4100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,9 +33,12 @@ jobs:
       - run: npm run dataset:download
       - run: npm run verify:dataset
       - run: npm run db:generate
-        env:
-          DATABASE_URL: postgresql://twiggy:twiggy@localhost:5432/twiggy
       - run: npm run build
-        env:
-          DATABASE_URL: postgresql://twiggy:twiggy@localhost:5432/twiggy
-          JWT_SECRET: ci-only-secret-value-that-is-long-enough
+      - run: npm run db:push
+      - run: npm run db:seed
+      - run: node apps/api/dist/src/index.js > /tmp/twiggy-api.log 2>&1 &
+      - run: sleep 6
+      - run: npm run test:smoke
+      - run: node apps/mcp-server/dist/index.js > /tmp/twiggy-mcp.log 2>&1 &
+      - run: sleep 6
+      - run: npm run test:mcp
