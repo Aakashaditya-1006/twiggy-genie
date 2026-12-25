@@ -201,13 +201,15 @@ app.patch('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
       return res.status(400).json({ error: 'Invalid profile', details: parsed.error.flatten() });
     }
 
-    const data = {
-      ...parsed.data,
-      allergens: parsed.data.allergens
-        ? [...new Set(parsed.data.allergens.map(value => value.toLowerCase()))]
-        : undefined,
-      diet: parsed.data.diet as Diet | undefined
-    };
+    const data = { ...parsed.data };
+    // Zod defaults must not overwrite fields omitted from a partial profile update.
+    for (const key of Object.keys(data) as Array<keyof typeof data>) {
+      if (!Object.prototype.hasOwnProperty.call(req.body, key)) delete data[key];
+    }
+    if (data.allergens) {
+      data.allergens = [...new Set(data.allergens.map(value => value.toLowerCase()))];
+    }
+    if (data.diet) data.diet = data.diet as Diet;
     const profile = await prisma.profile.update({
       where: { userId: req.userId! },
       data
