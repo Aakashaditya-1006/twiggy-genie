@@ -672,7 +672,7 @@ export default function App() {
               {trackedOrder.status !== 'DELIVERED' && trackedOrder.status !== 'CANCELLED' && <button className="tracking-advance" disabled={trackingBusy} onClick={() => void advanceDemoOrder()}>{trackingBusy ? 'Updating…' : 'Advance demo status'}</button>}
               <button className="outline-button" onClick={() => void openOrderTracking(trackedOrder.id)} disabled={trackingBusy}><RefreshCw size={13} /> Refresh</button>
             </div>
-            <div className="tracking-items"><strong>Items</strong>{trackedOrder.items?.map(item => <div key={item.id}><span>{item.quantity} × {item.dishName}</span><span>₹{item.unitPrice * item.quantity}</span></div>)}</div>
+            <div className="tracking-items"><strong>Items</strong>{trackedOrder.items?.map((item: any) => <div key={item.id}><span>{item.quantity} × {item.dishName}</span><span>₹{item.unitPrice * item.quantity}</span></div>)}</div>
           </section>
         </div>
       )}
