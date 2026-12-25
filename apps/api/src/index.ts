@@ -242,10 +242,12 @@ const menuQuerySchema = z.object({
 });
 const addCartSchema = z.object({
   dishId: z.string().trim().min(1),
-  quantity: z.number().int().min(1).max(20).default(1)
+  quantity: z.number().int().min(1).max(20).default(1),
+  maxTotal: z.number().int().positive().max(100000).optional()
 });
 const updateCartSchema = z.object({
-  quantity: z.number().int().min(1).max(20)
+  quantity: z.number().int().min(1).max(20),
+  maxTotal: z.number().int().positive().max(100000).optional()
 });
 const confirmationSchema = z.object({
   deliveryAddress: z.string().trim().min(5).max(300).optional()
@@ -453,6 +455,11 @@ app.post('/api/cart/items', authenticate, async (req: AuthRequest, res, next) =>
     const existing = cart.items.find(item => item.dishId === dish.id);
     const nextQuantity = (existing?.quantity ?? 0) + parsed.data.quantity;
     if (nextQuantity > 20) return res.status(400).json({ error: 'Maximum quantity per dish is 20' });
+    const currentTotal = cart.items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
+    const proposedTotal = currentTotal + dish.price * parsed.data.quantity;
+    if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
+      return res.status(409).json({ error: `Adding this dish would exceed the requested total limit of ₹${parsed.data.maxTotal}`, currentTotal, proposedTotal });
+    }
     if (existing) {
       await prisma.cartItem.update({ where: { id: existing.id }, data: { quantity: nextQuantity } });
     } else {
@@ -470,6 +477,11 @@ app.patch('/api/cart/items/:itemId', authenticate, async (req: AuthRequest, res,
     const cart = await getActiveCart(req.userId!);
     const item = cart.items.find(x => x.id === req.params.itemId);
     if (!item) return res.status(404).json({ error: 'Cart item not found' });
+    const proposedTotal = cart.items.reduce((sum, current) =>
+      sum + (current.id === item.id ? current.dish.price * parsed.data.quantity : current.dish.price * current.quantity), 0);
+    if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
+      return res.status(409).json({ error: `Updating this item would exceed the requested total limit of ₹${parsed.data.maxTotal}`, proposedTotal });
+    }
     await prisma.cartItem.update({ where: { id: item.id }, data: { quantity: parsed.data.quantity } });
     await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
     return res.json({ message: 'Cart item quantity updated' });
@@ -707,6 +719,30 @@ function parseToolPayload(result: any): unknown {
   return result;
 }
 
+function extractExplicitBudget(messages: Array<{ role: string; content: string }>) {
+  let budget: number | undefined;
+  const patterns = [
+    /\\bunder\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bbelow\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bless than\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bno more than\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bnot exceed(?:ing)?\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bmaximum budget(?: of)?\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bbudget(?: of)?\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
+    /\\bwithin\\s*(?:₹|rs\\.?\\s*|inr\\s*)([\\d,]+)/ig
+  ];
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    for (const pattern of patterns) {
+      for (const match of message.content.matchAll(pattern)) {
+        const value = Number(match[1].replace(/,/g, ''));
+        if (Number.isFinite(value) && value > 0) budget = value;
+      }
+    }
+  }
+  return budget;
+}
+
 function isExplicitApproval(value: string | undefined) {
   if (!value) return false;
   return /^(yes|y|yeah|yep|sure|confirm|confirmed|go ahead|proceed|place the order|do it|approved)[.! ]*$/i.test(value.trim());
@@ -737,6 +773,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
   const inputCostPerMillion = Number(process.env.OPENAI_INPUT_COST_PER_1M ?? 8);
   const outputCostPerMillion = Number(process.env.OPENAI_OUTPUT_COST_PER_1M ?? 40);
   const userMessages = parsed.data.messages.filter(message => message.role === 'user');
+  const explicitBudget = extractExplicitBudget(parsed.data.messages);
   const latestUserMessage = userMessages.at(-1)?.content;
   const toolHistory = parsed.data.toolHistory;
   const latestPreviewEntry = [...toolHistory].reverse().find(entry => entry.name === 'preview_order');
@@ -822,7 +859,22 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
           throw new Error(`Invalid JSON arguments for tool ${call.name}`);
         }
 
+        if (explicitBudget !== undefined && ['add_to_cart', 'update_cart_item'].includes(call.name)) {
+          args.maxTotal = explicitBudget;
+        }
+
         sendSse(res, 'tool_start', { name: call.name, arguments: args });
+
+        if (call.name === 'preview_order' && explicitBudget !== undefined) {
+          const currentCart = await getActiveCart(req.userId!);
+          const currentTotal = currentCart.items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
+          if (currentTotal > explicitBudget) {
+            const output = { error: `Order blocked: cart total ₹${currentTotal} exceeds the user's explicit limit of ₹${explicitBudget}. Revise the cart before previewing.` };
+            sendSse(res, 'tool_result', { name: call.name, result: output, isError: true });
+            input.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(output) });
+            continue;
+          }
+        }
 
         if (call.name === 'place_order') {
           const previewId = latestPreview?.confirmationId;
