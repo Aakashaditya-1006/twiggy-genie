@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: twiggy-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run dataset:download && npm run db:generate && npm run build
+    startCommand: npm run db:push && npm run db:seed && npm --workspace @twiggy/api run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.3-astra
+      - key: OPENAI_INPUT_COST_PER_1M
+        value: "8"
+      - key: OPENAI_OUTPUT_COST_PER_1M
+        value: "40"
+      - key: MCP_SERVER_BASE_URL
+        sync: false
+
+  - type: web
+    name: twiggy-mcp
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm --workspace @twiggy/mcp-server run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        sync: false
+      - key: MCP_API_BASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: static
+    name: twiggy-web
+    plan: free
+    buildCommand: npm install && npm --workspace @twiggy/web run build
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
