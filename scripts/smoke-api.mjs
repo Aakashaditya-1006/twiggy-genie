@@ -21,6 +21,9 @@ const patched = await request('/api/profile', {
   body: JSON.stringify({ budget: 650, address: 'Test address, Bengaluru' })
 });
 assert(patched.status === 200, 'Profile update failed');
+const profileAfterPatch = await request('/api/profile', { headers });
+assert(profileAfterPatch.body.profile.allergens.includes('peanut'),
+  `Profile update unexpectedly removed allergens: ${JSON.stringify(profileAfterPatch.body.profile.allergens)}`);
 
 const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
@@ -29,6 +32,8 @@ assert(menu.status === 200 && Array.isArray(menu.body.dishes), 'R001 menu retrie
 const peanutDish = menu.body.dishes.find(dish => dish.id === 'D0010');
 assert(peanutDish?.allergens?.includes('peanut'),
   `Seeded D0010 allergen data mismatch: ${JSON.stringify(peanutDish)}`);
+assert(peanutDish.eligibleForProfile === false,
+  `API marked a peanut dish as eligible for a peanut-allergic user: ${JSON.stringify(peanutDish)}`);
 
 const overBudget = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1, maxTotal: 300 })
