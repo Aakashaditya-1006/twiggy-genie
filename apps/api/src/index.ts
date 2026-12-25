@@ -1021,8 +1021,13 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 
-  const inputCostPerMillion = Number(process.env.OPENAI_INPUT_COST_PER_1M ?? 8);
-  const outputCostPerMillion = Number(process.env.OPENAI_OUTPUT_COST_PER_1M ?? 40);
+  const inputRateRaw = process.env.AI_INPUT_COST_PER_1M ?? (aiProvider === 'openai' ? process.env.OPENAI_INPUT_COST_PER_1M : undefined);
+  const outputRateRaw = process.env.AI_OUTPUT_COST_PER_1M ?? (aiProvider === 'openai' ? process.env.OPENAI_OUTPUT_COST_PER_1M : undefined);
+  const inputCostPerMillion = inputRateRaw === undefined ? null : Number(inputRateRaw);
+  const outputCostPerMillion = outputRateRaw === undefined ? null : Number(outputRateRaw);
+  const hasValidCostRates = inputCostPerMillion !== null && outputCostPerMillion !== null &&
+    Number.isFinite(inputCostPerMillion) && inputCostPerMillion >= 0 &&
+    Number.isFinite(outputCostPerMillion) && outputCostPerMillion >= 0;
   const userMessages = parsed.data.messages.filter(message => message.role === 'user');
   const explicitBudget = extractExplicitBudget(parsed.data.messages);
   const latestUserMessage = userMessages.at(-1)?.content;
@@ -1340,7 +1345,10 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
       usage: {
         inputTokens: totalInputTokens,
         outputTokens: totalOutputTokens,
-        estimatedCostUsd: (totalInputTokens * inputCostPerMillion + totalOutputTokens * outputCostPerMillion) / 1_000_000
+        estimatedCostUsd: hasValidCostRates
+          ? (totalInputTokens * inputCostPerMillion! + totalOutputTokens * outputCostPerMillion!) / 1_000_000
+          : null,
+        costEstimateAvailable: hasValidCostRates
       },
       latencyMs: Date.now() - startedAt
     });

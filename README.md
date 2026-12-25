@@ -160,15 +160,21 @@ Latest full integration run: [all checks passed](https://github.com/Aakashaditya
 
 ## Evaluation harness — Stage 5
 
-Run at least 25 of the 40 supplied intents end-to-end:
+Run the supplied challenge intents against the deployed API or a local full-stack environment. For a deployed API, the evaluator does not need the provider key locally; the API must have its inference provider and MCP connection configured.
 
-```bash
+PowerShell:
+
+```powershell
+npm run dataset:download
+npm run verify:dataset
+$env:API_URL = "https://<your-api-service>"
+$env:EVAL_LIMIT = "40"
 npm run eval
 ```
 
-Set `EVAL_LIMIT=40` to run all sample intents. The harness creates a fresh evaluator user for each case, calls the streamed Genie agent, inspects the resulting cart/orders, and reports task success, constraint violations, average tool calls, latency, token usage and estimated USD cost. Reports are saved under `evals/results/`.
+The harness runs sequentially, checkpoints each intent, detects provider quota/rate-limit failures, and stops sending requests after a daily quota is exhausted. Infrastructure failures are reported separately from task constraint violations. Use `EVAL_RESUME_FROM=evals/results/<report>.json` to retain previously passed intents and retry the rest. See [evals/README.md](evals/README.md) for all options and report interpretation.
 
-The default cost rates are for standard short-context `gpt-6.3-astra` usage: $8 per million input tokens and $40 per million output tokens. Update the `OPENAI_INPUT_COST_PER_1M` and `OPENAI_OUTPUT_COST_PER_1M` variables when changing model or processing tier.
+Provider cost is reported only when the API has the matching provider-specific token rates configured. Without those rates, the report uses `null` rather than applying incorrect default model prices.
 
 ## Deployment — Stage 6
 
