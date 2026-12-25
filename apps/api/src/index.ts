@@ -248,7 +248,7 @@ app.post('/api/addresses', authenticate, async (req: AuthRequest, res, next) => 
       const makeDefault = parsed.data.isDefault || count === 0;
       if (makeDefault) await tx.savedAddress.updateMany({ where: { userId }, data: { isDefault: false } });
       const address = await tx.savedAddress.create({ data: { ...parsed.data, isDefault: makeDefault, userId } });
-      if (makeDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine, city: address.city } });
+      if (makeDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine } });
       return address;
     });
     return res.status(201).json({ address: result });
@@ -285,7 +285,7 @@ app.delete('/api/addresses/:addressId', authenticate, async (req: AuthRequest, r
         const replacement = await tx.savedAddress.findFirst({ where: { userId }, orderBy: { updatedAt: 'desc' } });
         if (replacement) {
           await tx.savedAddress.update({ where: { id: replacement.id }, data: { isDefault: true } });
-          await tx.profile.update({ where: { userId }, data: { address: replacement.addressLine, city: replacement.city } });
+          await tx.profile.update({ where: { userId }, data: { address: replacement.addressLine } });
         } else {
           await tx.profile.update({ where: { userId }, data: { address: null } });
         }
