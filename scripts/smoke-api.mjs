@@ -31,6 +31,19 @@ const overBudget = await request('/api/cart/items', {
 });
 assert(overBudget.status === 409, 'Explicit cart budget limit was not enforced');
 
+const allergenBlocked = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0010', quantity: 1 })
+});
+assert(allergenBlocked.status === 409, 'Profile allergen restriction was not enforced');
+const dietBlocked = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0002', quantity: 1 })
+});
+assert(dietBlocked.status === 409, 'Vegetarian diet restriction was not enforced');
+const closedBlocked = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0301', quantity: 1 })
+});
+assert(closedBlocked.status === 409, 'Closed restaurant accepted a cart item');
+
 const added = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
 });
@@ -61,6 +74,16 @@ for (let i = 0; i < 4; i++) {
   order = step.body.order;
 }
 assert(order.status === 'DELIVERED', 'Order lifecycle did not reach DELIVERED');
+
+const jainProfile = await request('/api/profile', {
+  method: 'PATCH', headers,
+  body: JSON.stringify({ diet: 'jain' })
+});
+assert(jainProfile.status === 200, 'Jain profile update failed');
+const jainBlocked = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
+});
+assert(jainBlocked.status === 409, 'Jain-friendly restriction was not enforced');
 
 const orderList = await request('/api/orders', { headers });
 assert(orderList.status === 200 && orderList.body.orders.length >= 1, 'Order listing failed');
