@@ -1,6 +1,8 @@
+import dotenv from 'dotenv';
 import { PrismaClient, VegType } from '@prisma/client';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+dotenv.config({ path: resolve(process.cwd(), '../../.env') });
 
 const prisma = new PrismaClient();
 
