@@ -81,6 +81,7 @@ All commerce routes below require `Authorization: Bearer <JWT>`, except health, 
 - Closed restaurants cannot receive new cart items or orders.
 - Order preview is mandatory. Its confirmation ID is user-bound, expires after 10 minutes, and is single-use.
 - Cart changes invalidate outstanding confirmations. Order placement revalidates the cart snapshot and profile inside a serializable database transaction.
+- Explicit user total caps are parsed from chat context and injected into cart mutations as `maxTotal`; the Commerce API rejects mutations and previews that exceed the cap.
 - For orders above ₹2,000, preview marks a second approval as required. Placement returns HTTP 409 unless the agent supplies `highValueApproval: true` after obtaining that additional explicit user approval.
 - The simulator advances `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
 
