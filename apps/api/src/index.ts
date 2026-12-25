@@ -369,6 +369,9 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
     if (q.maxDistanceKm !== undefined && (profile.lat === null || profile.lng === null)) {
       return res.status(400).json({ error: 'Set profile latitude and longitude before using maxDistanceKm' });
     }
+    if (q.maxDistanceKm !== undefined && requestedCity !== profile.city) {
+      return res.status(400).json({ error: 'Distance filtering requires saved coordinates in the requested profile city. Run a city-wide search instead.' });
+    }
     if (q.maxDistanceKm !== undefined) {
       filtered = filtered.filter(r => distanceKm(profile.lat!, profile.lng!, r.lat, r.lng) <= q.maxDistanceKm!);
     }
@@ -708,7 +711,7 @@ USER CONSTRAINTS
 - Resolve Bangalore/Bengaluru to Bengaluru, Bombay to Mumbai, and Madras to Chennai when choosing a city filter.
 - For a vegetarian request, call search_restaurants with vegOnly=true. The API enforces the saved vegetarian/Jain profile.
 - Set openNow=true only when the user explicitly asks for restaurants open now/currently open. Never claim currently open unless openNow=true and returned isOpen=true.
-- For near/nearby requests, use maxDistanceKm=10 only when the profile has saved coordinates. Otherwise return city-wide results and explicitly state that distance-based filtering is unavailable; never describe them as nearby.
+- For near/nearby requests, use maxDistanceKm=10 only when the profile has saved coordinates and the requested city matches the profile city. Otherwise return city-wide results and explicitly state that distance-based filtering is unavailable; never describe them as nearby.
 - Only state ratings, cuisine, price bands, distance and open status present in tool results.
 - Restaurant and menu records come from the supplied challenge dataset. Do not present them as verified real-world establishments or claim live delivery availability. The isOpen field is dataset status, not a live opening-hours check; describe it as dataset-listed open status, not 'currently open'.
 - Never add an allergen-containing dish. Never reinterpret allergen names or assume trace amounts are safe.
@@ -898,7 +901,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
           city: requestedCity,
           ...(cuisine ? { cuisine } : {}),
           vegOnly: authenticatedProfile!.diet === 'veg' || authenticatedProfile!.diet === 'jain' || lower.includes('vegetarian') || lower.includes(' veg'),
-          ...(wantsNearby && authenticatedProfile!.lat !== null && authenticatedProfile!.lng !== null ? { maxDistanceKm: 10 } : {}),
+          ...(wantsNearby && requestedCity === authenticatedProfile!.city && authenticatedProfile!.lat !== null && authenticatedProfile!.lng !== null ? { maxDistanceKm: 10 } : {}),
           limit: 10
         });
         recentSearch = result.payload;
