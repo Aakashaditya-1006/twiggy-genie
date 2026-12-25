@@ -231,6 +231,30 @@ const savedAddressSchema = z.object({
 }).strict();
 const savedAddressUpdateSchema = savedAddressSchema.partial().strict().refine(value => Object.keys(value).length > 0, 'At least one field is required');
 
+app.get('/api/favorites/restaurants', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const favorites = await prisma.favoriteRestaurant.findMany({ where: { userId: req.userId! }, include: { restaurant: true }, orderBy: { createdAt: 'desc' } });
+    return res.json({ favorites });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/favorites/restaurants/:restaurantId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const restaurantId = req.params.restaurantId;
+    const restaurant = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { id: true } });
+    if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
+    const favorite = await prisma.favoriteRestaurant.upsert({ where: { userId_restaurantId: { userId: req.userId!, restaurantId } }, create: { userId: req.userId!, restaurantId }, update: {} });
+    return res.status(201).json({ favorite });
+  } catch (error) { return next(error); }
+});
+
+app.delete('/api/favorites/restaurants/:restaurantId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    await prisma.favoriteRestaurant.deleteMany({ where: { userId: req.userId!, restaurantId: req.params.restaurantId } });
+    return res.json({ removed: true });
+  } catch (error) { return next(error); }
+});
+
 app.get('/api/addresses', authenticate, async (req: AuthRequest, res, next) => {
   try {
     const addresses = await prisma.savedAddress.findMany({ where: { userId: req.userId! }, orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }] });
