@@ -19,3 +19,7 @@ Complete this section only after running `npm run eval` against the configured A
 - **Re-test result:** [rerun the same intent and report the new outcome]
 
 Do not claim a successful fix until the same intent has been rerun and the report confirms it.
+
+## Additional regression found during integration testing
+
+The API smoke suite initially found that changing a profile budget or address erased the user's saved allergen list. The profile update schema used defaults on a partial update, and omitted fields were being written back. The API now filters updates to keys explicitly present in the request body. A regression assertion verifies the allergen list survives the update, and the full API/MCP integration workflow passes after the fix. This is an integration-test regression; the sample-intent evaluation in section 3 still needs to be run with a configured OpenAI API key.
