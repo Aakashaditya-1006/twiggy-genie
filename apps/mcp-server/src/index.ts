@@ -18,7 +18,7 @@ type AuthInfo = {
   clientId: string;
   scopes: string[];
   expiresAt: number;
-  extra: { sub: string };
+  extra?: Record<string, unknown>;
 };
 type AuthenticatedRequest = Request & { auth?: AuthInfo };
 
@@ -46,8 +46,7 @@ async function authenticate(req: AuthenticatedRequest, res: Response, next: Next
       token: match[1],
       clientId: payload.sub,
       scopes: ['twiggy:read', 'twiggy:write'],
-      expiresAt: payload.exp,
-      extra: { sub: payload.sub }
+      expiresAt: payload.exp
     };
     return next();
   } catch {
@@ -55,7 +54,7 @@ async function authenticate(req: AuthenticatedRequest, res: Response, next: Next
   }
 }
 
-function authFrom(ctx: { authInfo?: AuthInfo }) {
+function authFrom(ctx: { authInfo?: { token?: string } }) {
   const token = ctx.authInfo?.token;
   if (!token) throw new Error('Authenticated user context is missing');
   return token;
