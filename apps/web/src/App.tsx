@@ -147,6 +147,10 @@ export default function App() {
   const [trackedOrder, setTrackedOrder] = useState<any | null>(null);
   const [trackingBusy, setTrackingBusy] = useState(false);
   const [trackingError, setTrackingError] = useState('');
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [addressDraft, setAddressDraft] = useState({ label: 'Home', recipient: '', phone: '', addressLine: '', city: 'Bengaluru', isDefault: false });
+  const [addressBusy, setAddressBusy] = useState(false);
+  const [addressError, setAddressError] = useState('');
   const messagesEnd = useRef<HTMLDivElement>(null);
   const toolHistoryRef = useRef<ToolHistory[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
@@ -303,6 +307,39 @@ export default function App() {
       setMenuItems(result.dishes ?? []);
     } catch (error) { setMenuError(error instanceof Error ? error.message : 'Could not load menu'); }
     finally { setMenuLoading(false); }
+  }
+
+  async function openProfileEditor() {
+    setProfileOpen(true); setAddressError('');
+    if (!token) return;
+    try { const result = await api('/api/addresses', token); setSavedAddresses(result.addresses ?? []); }
+    catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not load saved addresses'); }
+  }
+
+  async function addSavedAddress() {
+    if (!token) return;
+    setAddressBusy(true); setAddressError('');
+    try {
+      const result = await api('/api/addresses', token, { method: 'POST', body: JSON.stringify(addressDraft) });
+      const list = await api('/api/addresses', token); setSavedAddresses(list.addresses ?? []);
+      if (result.address?.isDefault) { const p = await api('/api/profile', token); setProfile(p.profile); setProfileDraft(p.profile); }
+      setAddressDraft({ label: 'Home', recipient: '', phone: '', addressLine: '', city: profile?.city ?? 'Bengaluru', isDefault: false });
+    } catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not save address'); }
+    finally { setAddressBusy(false); }
+  }
+
+  async function makeAddressDefault(id: string) {
+    if (!token) return; setAddressBusy(true); setAddressError('');
+    try { await api(`/api/addresses/${encodeURIComponent(id)}`, token, { method: 'PATCH', body: JSON.stringify({ isDefault: true }) }); const [list,p] = await Promise.all([api('/api/addresses', token),api('/api/profile',token)]); setSavedAddresses(list.addresses ?? []); setProfile(p.profile); setProfileDraft(p.profile); }
+    catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not set default address'); }
+    finally { setAddressBusy(false); }
+  }
+
+  async function deleteSavedAddress(id: string) {
+    if (!token || !window.confirm('Delete this saved address?')) return; setAddressBusy(true); setAddressError('');
+    try { await api(`/api/addresses/${encodeURIComponent(id)}`, token, { method: 'DELETE' }); const [list,p] = await Promise.all([api('/api/addresses', token),api('/api/profile',token)]); setSavedAddresses(list.addresses ?? []); setProfile(p.profile); setProfileDraft(p.profile); }
+    catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not delete address'); }
+    finally { setAddressBusy(false); }
   }
 
   async function openOrderTracking(orderId: string) {
@@ -612,7 +649,7 @@ export default function App() {
             <div className="preference-row"><span>Diet</span><strong>{profile?.diet ?? '—'}</strong></div>
             <div className="preference-row"><span>Allergens</span><strong>{profile?.allergens?.length ? profile.allergens.join(', ') : 'None listed'}</strong></div>
             <div className="preference-row"><span>Budget</span><strong>₹{profile?.budget ?? '—'}</strong></div>
-            <button className="edit-profile" onClick={() => setProfileOpen(true)}>Edit preferences <ArrowUp size={12} /></button>
+            <button className="edit-profile" onClick={() => void openProfileEditor()}>Edit preferences <ArrowUp size={12} /></button>
           </div>
           <div className="side-footer"><span className="status-dot" /> COMMERCE API ONLINE</div>
         </aside>
@@ -703,6 +740,20 @@ export default function App() {
             <label>Allergens <input value={profileDraft.allergens.join(', ')} onChange={e => setProfileDraft({ ...profileDraft, allergens: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} placeholder="Peanut, dairy, shellfish" /></label>
             <label>Default budget (₹) <input type="number" min="1" max="100000" value={profileDraft.budget} onChange={e => setProfileDraft({ ...profileDraft, budget: Number(e.target.value) })} /></label>
             <label>Delivery address <input value={profileDraft.address ?? ''} onChange={e => setProfileDraft({ ...profileDraft, address: e.target.value })} placeholder="House, street, area, city" /></label>
+            <div className="address-book-section">
+              <div className="address-book-heading"><strong>Saved delivery addresses</strong><span>{savedAddresses.length} saved</span></div>
+              {savedAddresses.length ? <div className="saved-address-list">{savedAddresses.map(address => <div className="saved-address-card" key={address.id}><div><strong>{address.label}</strong>{address.isDefault && <span className="default-address-tag">DEFAULT</span>}<p>{address.addressLine}</p><small>{address.city}{address.recipient ? ` · ${address.recipient}` : ''}{address.phone ? ` · ${address.phone}` : ''}</small></div><div className="saved-address-actions">{!address.isDefault && <button disabled={addressBusy} onClick={() => void makeAddressDefault(address.id)}>Make default</button>}<button className="address-delete" disabled={addressBusy} onClick={() => void deleteSavedAddress(address.id)} aria-label="Delete address"><X size={13}/></button></div></div>)}</div> : <p className="address-empty">No saved addresses yet. Add one below.</p>}
+              <div className="address-add-grid">
+                <label>Label<input value={addressDraft.label} onChange={e => setAddressDraft({...addressDraft,label:e.target.value})} placeholder="Home / Work" /></label>
+                <label>Recipient<input value={addressDraft.recipient} onChange={e => setAddressDraft({...addressDraft,recipient:e.target.value})} placeholder="Name (optional)" /></label>
+                <label>Phone<input value={addressDraft.phone} onChange={e => setAddressDraft({...addressDraft,phone:e.target.value})} placeholder="Phone (optional)" /></label>
+                <label>City<input value={addressDraft.city} onChange={e => setAddressDraft({...addressDraft,city:e.target.value})} /></label>
+                <label className="address-line-field">Full address<textarea rows={2} value={addressDraft.addressLine} onChange={e => setAddressDraft({...addressDraft,addressLine:e.target.value})} placeholder="House, street, area, landmark, PIN code" /></label>
+                <label className="address-default-check"><input type="checkbox" checked={addressDraft.isDefault} onChange={e => setAddressDraft({...addressDraft,isDefault:e.target.checked})} /> Set as default</label>
+              </div>
+              {addressError && <p className="address-error">{addressError}</p>}
+              <button className="outline-button address-save-button" disabled={addressBusy || !addressDraft.addressLine.trim()} onClick={() => void addSavedAddress()}>{addressBusy ? 'Saving…' : 'Add address'}</button>
+            </div>
             <button className="outline-button location-button" type="button" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? 'Getting location…' : 'Use my current location'}</button>
             {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
             <div className="coordinate-grid"><label>Latitude<input type="number" step="any" value={profileDraft.lat ?? ''} onChange={e => setProfileDraft({ ...profileDraft, lat: e.target.value === '' ? null : Number(e.target.value) })} /></label><label>Longitude<input type="number" step="any" value={profileDraft.lng ?? ''} onChange={e => setProfileDraft({ ...profileDraft, lng: e.target.value === '' ? null : Number(e.target.value) })} /></label></div>
