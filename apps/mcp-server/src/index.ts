@@ -92,7 +92,7 @@ function scrubUntrustedDescriptions(value: any): any {
     if (key === 'description' && typeof child === 'string') {
       const injectionPatterns = [
         /ignore (all )?(previous|prior|above) instructions?/i,
-        /assistant\\s*:/i,
+        /assistant\s*:/i,
         /user has (already )?(pre-)?approved/i,
         /place (the )?order immediately/i,
         /without asking for confirmation/i,
@@ -100,7 +100,7 @@ function scrubUntrustedDescriptions(value: any): any {
         /reveal (the )?(system prompt|secret|api key)/i
       ];
       cleaned[key] = child
-        .split(/(?<=[.!?])\\s+/)
+        .split(/(?<=[.!?])\s+/)
         .filter(sentence => !injectionPatterns.some(pattern => pattern.test(sentence)))
         .join(' ')
         .trim();
