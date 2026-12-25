@@ -84,6 +84,32 @@ All commerce routes below require `Authorization: Bearer <JWT>`, except health, 
 
 Restaurant distance and travel-time estimates are returned when profile latitude/longitude are set. Travel time currently uses an explicitly labelled 20 km/h city-average assumption; it is not live traffic data.
 
+## MCP server — Stage 3
+
+The remote MCP endpoint is `POST/GET/DELETE /mcp` on port `4100` by default. It uses the official MCP TypeScript SDK v2 and Streamable HTTP transport.
+
+Start both services in separate terminals:
+
+```bash
+npm run dev:api
+npm run dev:mcp
+```
+
+The MCP server requires the same `JWT_SECRET` as the Commerce API. It verifies the JWT issuer, audience and expiry, then checks the authenticated user's profile through the Commerce API before accepting MCP traffic. Each tool forwards the same user bearer token to the Commerce API; the database remains the authorization boundary.
+
+### MCP tools
+
+- `search_restaurants`
+- `get_menu`
+- `add_to_cart`
+- `view_cart`
+- `preview_order`
+- `place_order`
+- `track_order`
+- `cancel_order`
+
+The `place_order` tool requires a confirmation ID from `preview_order`. Above ₹2,000 it also requires `highValueApproval: true`, which the agent must send only after obtaining a second explicit user approval.
+
 ### Current scope
 
-Stage 1 authentication/data foundation and Stage 2 Commerce API routes are committed. MCP server, Genie web application, agent orchestration, full evaluation harness and deployment remain to be implemented.
+Stage 1 authentication/data foundation, Stage 2 Commerce API and Stage 3 authenticated MCP server are committed. Genie web application, agent orchestration, evaluation harness and deployment remain to be implemented.
