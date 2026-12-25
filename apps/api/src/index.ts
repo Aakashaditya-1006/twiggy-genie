@@ -21,7 +21,7 @@ if (!JWT_SECRET || JWT_SECRET.length < 24) {
 }
 
 app.disable('x-powered-by');
-app.use(cors());
+app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') ?? true }));
 app.use(express.json({ limit: '1mb' }));
 
 type AuthRequest = Request & { userId?: string };
