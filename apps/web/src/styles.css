@@ -114,3 +114,29 @@
 .tracking-items{border-top:1px solid #2d362a;padding-top:13px;display:flex;flex-direction:column;gap:9px}
 .tracking-items>strong{font-size:11px;color:#c9d4bd}.tracking-items>div{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#9da895}
 @media(max-width:540px){.tracking-backdrop{padding:0;align-items:stretch}.tracking-modal{max-height:100vh;width:100%;border-radius:0;padding:18px}.tracking-summary{grid-template-columns:1fr}.tracking-summary>div:last-child{grid-column:auto}}
+
+
+/* Saved delivery address book */
+.address-book-section{margin-top:18px;padding-top:16px;border-top:1px solid #30382d;display:flex;flex-direction:column;gap:11px}
+.address-book-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.address-book-heading strong{font-size:12px;color:#e1e8d8}.address-book-heading span{font-size:10px;color:#899482}
+.saved-address-list{display:flex;flex-direction:column;gap:8px;max-height:190px;overflow:auto}
+.saved-address-card{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:#171e16;border:1px solid #343e30;border-radius:9px;padding:10px}
+.saved-address-card>div:first-child{min-width:0}.saved-address-card strong{font-size:11px;color:#e0e8d7}
+.saved-address-card p{font-size:11px;line-height:1.45;color:#a9b39f;margin:5px 0;overflow-wrap:anywhere}
+.saved-address-card small{font-size:9px;color:#7f8a76}
+.default-address-tag{margin-left:8px;padding:3px 5px;border-radius:4px;background:#2b3a20;color:#c7e3a0;font-size:8px;letter-spacing:.07em}
+.saved-address-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.saved-address-actions button{border:1px solid #46543d;background:#202a1c;color:#c9d9b5;border-radius:6px;padding:6px 8px;font-size:9px;cursor:pointer}
+.saved-address-actions .address-delete{padding:6px;display:grid;place-items:center;border-color:#63463e;background:#2c201c;color:#e0a493}
+.saved-address-actions button:disabled{opacity:.5;cursor:wait}
+.address-empty{margin:0;color:#899482;font-size:10px}
+.address-add-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.address-add-grid label{display:flex;flex-direction:column;gap:5px;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:#929c88}
+.address-add-grid input,.address-add-grid textarea{width:100%;min-width:0;box-sizing:border-box;background:#171e16;border:1px solid #384332;border-radius:7px;padding:8px;color:#edf0e7;font:inherit;font-size:11px;text-transform:none;letter-spacing:normal}
+.address-add-grid .address-line-field{grid-column:1/-1}
+.address-add-grid .address-default-check{flex-direction:row;align-items:center;gap:7px;text-transform:none;letter-spacing:normal}
+.address-add-grid .address-default-check input{width:auto}
+.address-error{margin:0;color:#e6a18e;font-size:10px}
+.address-save-button{align-self:flex-start}
+@media(max-width:520px){.address-add-grid{grid-template-columns:1fr}.address-add-grid .address-line-field{grid-column:auto}.saved-address-card{flex-direction:column}.saved-address-actions{align-self:flex-end}}
