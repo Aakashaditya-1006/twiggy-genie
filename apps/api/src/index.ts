@@ -361,7 +361,7 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
           _min: { prepMinutes: true }
         })
       : [];
-    const prepByRestaurant = new Map(prepStats.map(x => [x.restaurantId, x._min.prepMinutes ?? null]));
+    const prepByRestaurant = new Map(prepStats.map(x => [x.restaurantId, x._min.prepMinutes ?? null] as const));
     const data = page.map(r => {
       const km = profile.lat !== null && profile.lng !== null
         ? distanceKm(profile.lat, profile.lng, r.lat, r.lng)
