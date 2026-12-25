@@ -749,7 +749,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
 
   try {
     const transport = new StreamableHTTPClientTransport(
-      new URL(process.env.MCP_SERVER_URL ?? `${(process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100').replace(/\\/$/, '')}/mcp`),
+      new URL(process.env.MCP_SERVER_URL ?? `${(process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100').endsWith('/') ? (process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100').slice(0, -1) : (process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100')}/mcp`),
       { requestInit: { headers: { Authorization: `Bearer ${bearer}` } } }
     );
     mcpClient = new McpClient({ name: 'twiggy-genie-agent', version: '1.0.0' });
