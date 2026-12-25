@@ -302,6 +302,21 @@ export default function App() {
     finally { setMenuLoading(false); }
   }
 
+  async function changeCartQuantity(itemId: string, quantity: number) {
+    if (!token) return;
+    try {
+      if (quantity < 1) await api(`/api/cart/items/${encodeURIComponent(itemId)}`, token, { method: 'DELETE' });
+      else await api(`/api/cart/items/${encodeURIComponent(itemId)}`, token, { method: 'PATCH', body: JSON.stringify({ quantity }) });
+      const result = await api('/api/cart', token); setCart(result.cart);
+    } catch (error) { setChatError(error instanceof Error ? error.message : 'Could not update cart'); }
+  }
+
+  async function clearCart() {
+    if (!token || !window.confirm('Remove all items from your cart?')) return;
+    try { await api('/api/cart', token, { method: 'DELETE' }); const result = await api('/api/cart', token); setCart(result.cart); }
+    catch (error) { setChatError(error instanceof Error ? error.message : 'Could not clear cart'); }
+  }
+
   async function addDishToCart(dishId: string) {
     if (!token) return;
     setAddingDish(dishId); setMenuError('');
@@ -551,9 +566,10 @@ export default function App() {
                 <>
                   <div className="cart-restaurant"><span className="restaurant-symbol"><Utensils size={16} /></span><div><strong>{cart.items[0]?.dish?.restaurant?.name ?? 'Selected restaurant'}</strong><small>{cart.items.length} menu item{cart.items.length === 1 ? '' : 's'}</small></div></div>
                   <div className="cart-items">
-                    {cart.items.map(item => <div className="cart-item" key={item.id}><div className="cart-item-info"><strong>{item.dish?.name}</strong><small>₹{item.dish?.price} each</small></div><div className="quantity"><span>{item.quantity}×</span></div><strong className="line-price">₹{item.quantity * item.dish?.price}</strong></div>)}
+                    {cart.items.map(item => <div className="cart-item" key={item.id}><div className="cart-item-info"><strong>{item.dish?.name}</strong><small>₹{item.dish?.price} each</small></div><div className="quantity"><button aria-label="Decrease quantity" disabled={item.quantity <= 1} onClick={() => void changeCartQuantity(item.id, item.quantity - 1)}><Minus size={12} /></button><span>{item.quantity}</span><button aria-label="Increase quantity" disabled={item.quantity >= 20} onClick={() => void changeCartQuantity(item.id, item.quantity + 1)}><Plus size={12} /></button></div><strong className="line-price">₹{item.quantity * item.dish?.price}</strong><button className="cart-remove" aria-label="Remove item" onClick={() => void changeCartQuantity(item.id, 0)}><X size={13} /></button></div>)}
                   </div>
                   <div className="cart-total"><span>Subtotal</span><strong>₹{cart.total}</strong></div>
+                  <button className="cart-clear" onClick={() => void clearCart()}>Clear cart</button>
                   <div className="cart-note"><ShieldCheck size={14} /> Eligibility checks passed for current cart items.</div>
                   <button className="outline-button" onClick={() => sendMessage('Please review my cart and prepare an order preview. Do not place the order yet.')}>Review order <ArrowUp size={14} /></button>
                 </>
