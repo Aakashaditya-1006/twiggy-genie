@@ -734,6 +734,8 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
 
   const startedAt = Date.now();
   const model = process.env.OPENAI_MODEL ?? 'gpt-6.3-astra';
+  const inputCostPerMillion = Number(process.env.OPENAI_INPUT_COST_PER_1M ?? 8);
+  const outputCostPerMillion = Number(process.env.OPENAI_OUTPUT_COST_PER_1M ?? 40);
   const userMessages = parsed.data.messages.filter(message => message.role === 'user');
   const latestUserMessage = userMessages.at(-1)?.content;
   const toolHistory = parsed.data.toolHistory;
@@ -879,7 +881,11 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
     sendSse(res, 'done', {
       responseId: finalResponseId,
       toolCalls: toolCount,
-      usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens },
+      usage: {
+        inputTokens: totalInputTokens,
+        outputTokens: totalOutputTokens,
+        estimatedCostUsd: (totalInputTokens * inputCostPerMillion + totalOutputTokens * outputCostPerMillion) / 1_000_000
+      },
       latencyMs: Date.now() - startedAt
     });
     res.end();
