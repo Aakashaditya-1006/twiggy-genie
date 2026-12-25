@@ -8,7 +8,7 @@ import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod/v4';
 
-const PORT = Number(process.env.MCP_PORT ?? 4100);
+const PORT = Number(process.env.PORT ?? process.env.MCP_PORT ?? 4100);
 const API_BASE = (process.env.MCP_API_BASE_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 24) {
