@@ -112,7 +112,9 @@ export default function App() {
       if (!response.ok) throw new Error(body.error ?? 'Authentication failed');
       sessionStorage.setItem('twiggy_token', body.token);
       setToken(body.token);
-      setMessages([{ role: 'assistant', content: `Hello${body.user?.name ? ` ${body.user.name}` : ''}. Tell me what you would like to eat, and I will check restaurants and menus against your profile.` }]);
+      const greeting = [{ role: 'assistant' as const, content: `Hello${body.user?.name ? ` ${body.user.name}` : ''}. Tell me what you would like to eat, and I will check restaurants and menus against your profile.` }];
+      messagesRef.current = greeting;
+      setMessages(greeting);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Authentication failed');
     }
@@ -123,7 +125,9 @@ export default function App() {
     setToken('');
     setProfile(null);
     setMessages([]);
+    messagesRef.current = [];
     setToolHistory([]);
+    toolHistoryRef.current = [];
     setToolEvents([]);
     setCart(null);
     setOrders([]);
@@ -192,6 +196,10 @@ export default function App() {
           const id = eventIds.get(data.name) ?? crypto.randomUUID();
           const status = data.isError ? 'error' : 'success';
           setToolEvents(current => current.map(item => item.id === id ? { ...item, result: data.result, status } : item));
+          if (!data.isError && ['add_to_cart', 'place_order'].includes(data.name)) {
+            setToolHistory([]);
+            toolHistoryRef.current = [];
+          }
           if (data.name === 'preview_order' && !data.isError && data.result?.confirmationId) {
             const historyEntry = {
               name: 'preview_order',
