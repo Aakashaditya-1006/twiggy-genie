@@ -50,7 +50,8 @@ function renderInline(value: string, keyPrefix: string): ReactNode[] {
 }
 
 function renderMarkdown(markdown: string): ReactNode {
-  const lines = markdown.replace(/\r/g, '').split('\n');
+  const normalized = markdown.replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\r/g, '');
+  const lines = normalized.split('\n');
   const fence = String.fromCharCode(96).repeat(3);
   const blocks: ReactNode[] = [];
   let index = 0;
@@ -66,7 +67,7 @@ function renderMarkdown(markdown: string): ReactNode {
       blocks.push(createElement('pre', { className: 'markdown-code', key: 'code-' + blocks.length }, createElement('code', { 'data-language': language }, code.join('\n'))));
       continue;
     }
-    if (/^\s*\|?.+\|.+\|?\s*$/.test(line) && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+    if (/^\s*\|?.+\|.+\|?\s*$/.test(line) && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}(?:\s*\|.*)?\s*$/.test(lines[index + 1])) {
       const cells = (row: string) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
       const headers = cells(line);
       index += 2;
@@ -121,6 +122,8 @@ export default function App() {
   const [chatError, setChatError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
+  const [locationStatus, setLocationStatus] = useState('');
+  const [locating, setLocating] = useState(false);
   const [activeTab, setActiveTab] = useState<'cart' | 'orders'>('cart');
   const [mobilePanel, setMobilePanel] = useState(false);
   const [showTools, setShowTools] = useState(true);
@@ -199,6 +202,32 @@ export default function App() {
     setToolEvents([]);
     setCart(null);
     setOrders([]);
+  }
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationStatus('Location access is not supported by this browser.');
+      return;
+    }
+    setLocating(true);
+    setLocationStatus('Requesting your location…');
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setProfileDraft(current => current ? { ...current, lat: Number(position.coords.latitude.toFixed(6)), lng: Number(position.coords.longitude.toFixed(6)) } : current);
+        setLocationStatus('Coordinates captured. Save preferences to enable distance-based search.');
+        setLocating(false);
+      },
+      error => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'Location permission was denied. Allow location access in your browser, or enter coordinates manually.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'Your location is currently unavailable. Try again or enter coordinates manually.'
+            : 'Location request timed out. Try again or enter coordinates manually.';
+        setLocationStatus(message);
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+    );
   }
 
   async function saveProfile() {
@@ -488,6 +517,8 @@ export default function App() {
             <label>Allergens <input value={profileDraft.allergens.join(', ')} onChange={e => setProfileDraft({ ...profileDraft, allergens: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} placeholder="Peanut, dairy, shellfish" /></label>
             <label>Default budget (₹) <input type="number" min="1" max="100000" value={profileDraft.budget} onChange={e => setProfileDraft({ ...profileDraft, budget: Number(e.target.value) })} /></label>
             <label>Delivery address <input value={profileDraft.address ?? ''} onChange={e => setProfileDraft({ ...profileDraft, address: e.target.value })} placeholder="House, street, area, city" /></label>
+            <button className="outline-button location-button" type="button" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? 'Getting location…' : 'Use my current location'}</button>
+            {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
             <div className="coordinate-grid"><label>Latitude<input type="number" step="any" value={profileDraft.lat ?? ''} onChange={e => setProfileDraft({ ...profileDraft, lat: e.target.value === '' ? null : Number(e.target.value) })} /></label><label>Longitude<input type="number" step="any" value={profileDraft.lng ?? ''} onChange={e => setProfileDraft({ ...profileDraft, lng: e.target.value === '' ? null : Number(e.target.value) })} /></label></div>
             <div className="modal-actions"><button className="outline-button" onClick={() => setProfileOpen(false)}>Cancel</button><button className="primary-button" onClick={saveProfile}>Save preferences <Check size={15} /></button></div>
           </div>
