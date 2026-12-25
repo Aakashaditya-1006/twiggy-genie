@@ -20,7 +20,8 @@
     "dev:mcp": "npm --workspace @twiggy/mcp-server run dev",
     "test:mcp": "node scripts/smoke-mcp.mjs",
     "dev:web": "npm --workspace @twiggy/web run dev",
-    "test:agent": "node scripts/smoke-agent.mjs"
+    "test:agent": "node scripts/smoke-agent.mjs",
+    "eval": "node evals/run-evals.mjs"
   },
   "engines": {
     "node": ">=22.0.0",
