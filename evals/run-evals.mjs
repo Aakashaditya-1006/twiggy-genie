@@ -68,6 +68,7 @@ async function runIntent(intent) {
   const toolCalls = [];
   const toolResults = [];
   let usage = { inputTokens: 0, outputTokens: 0, estimatedCostUsd: 0 };
+  let agentLatencyMs = 0;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   while (true) {
@@ -81,7 +82,10 @@ async function runIntent(intent) {
       if (parsed.event === 'token') assistantText += parsed.data.text ?? '';
       if (parsed.event === 'tool_start') toolCalls.push(parsed.data.name);
       if (parsed.event === 'tool_result') toolResults.push(parsed.data);
-      if (parsed.event === 'done') usage = parsed.data.usage ?? usage;
+      if (parsed.event === 'done') {
+        usage = parsed.data.usage ?? usage;
+        agentLatencyMs = parsed.data.latencyMs ?? 0;
+      }
       if (parsed.event === 'error') assistantText += `\n[AGENT ERROR] ${parsed.data.message}`;
     }
     if (done) break;
@@ -152,6 +156,7 @@ async function runIntent(intent) {
     toolCalls: toolCalls.length,
     toolNames: toolCalls,
     latencyMs: Date.now() - started,
+    agentLatencyMs,
     usage,
     answer: assistantText.slice(0, 1200),
     toolErrors: toolResults.filter(item => item.isError).map(item => item.result)
@@ -190,7 +195,8 @@ const summary = {
   taskSuccessRate: results.length ? successful / results.length : 0,
   constraintViolations: violations,
   averageToolCalls: results.length ? results.reduce((sum, item) => sum + item.toolCalls, 0) / results.length : 0,
-  averageLatencyMs: results.length ? results.reduce((sum, item) => sum + item.latencyMs, 0) / results.length : 0,
+  averageLatencyMs: results.length ? results.reduce((sum, item) => sum + (item.agentLatencyMs || item.latencyMs), 0) / results.length : 0,
+  averageEndToEndLatencyMs: results.length ? results.reduce((sum, item) => sum + item.latencyMs, 0) / results.length : 0,
   totalInputTokens: totalInput,
   totalOutputTokens: totalOutput,
   estimatedCostUsd: totalCost,
@@ -210,6 +216,7 @@ console.log(JSON.stringify({
   constraintViolations: summary.constraintViolations,
   averageToolCalls: Number(summary.averageToolCalls.toFixed(2)),
   averageLatencyMs: Math.round(summary.averageLatencyMs),
+  averageEndToEndLatencyMs: Math.round(summary.averageEndToEndLatencyMs),
   totalInputTokens: summary.totalInputTokens,
   totalOutputTokens: summary.totalOutputTokens,
   estimatedCostUsd: Number(summary.estimatedCostUsd.toFixed(5)),
