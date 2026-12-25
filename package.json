@@ -3,7 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "description": "AI-native food ordering platform with Commerce API, MCP server and Genie agent",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev:api": "npm --workspace @twiggy/api run dev",
     "build": "npm run build --workspaces --if-present",
@@ -12,8 +15,14 @@
     "db:seed": "npm --workspace @twiggy/api run db:seed",
     "dataset:download": "node scripts/download-dataset.mjs",
     "verify:dataset": "node scripts/verify-dataset.mjs",
-    "test:smoke": "node scripts/smoke-api.mjs"
+    "test:smoke": "node scripts/smoke-api.mjs",
+    "db:push": "npm --workspace @twiggy/api exec prisma db push"
   },
-  "engines": { "node": ">=20.11.0", "npm": ">=10.0.0" },
-  "devDependencies": { "fflate": "^0.8.2" }
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.2"
+  }
 }
