@@ -903,14 +903,14 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
         return result.payload;
       };
 
-      if (/\\b(cart|basket)\\b/.test(lower) && /show|view|check|my|what|current/.test(lower)) {
+      if (/\b(cart|basket)\b/.test(lower) && /show|view|check|my|what|current/.test(lower)) {
         const result = await runFallbackTool('view_cart', {});
         const cart = (result.payload as any)?.cart;
         answer = result.isError ? 'I could not retrieve your cart. ' + String((result.payload as any)?.error ?? '') :
           cart?.items?.length
             ? 'Your cart contains: ' + cart.items.map((item: any) => String(item.quantity) + ' × ' + String(item.dish?.name ?? 'item') + ' (₹' + String(item.dish?.price ?? '?') + ' each)').join('; ') + '. Total: ₹' + String(cart.total) + '.'
             : 'Your cart is currently empty.';
-      } else if (/\\b(menu|dishes|what do they serve)\\b/.test(lower)) {
+      } else if (/\b(menu|dishes|what do they serve)\b/.test(lower)) {
         if (!recentSearch?.restaurants?.length) recentSearch = await searchRestaurants();
         const restaurants = recentSearch?.restaurants ?? [];
         const chosen = restaurants.find((r: any) => lower.includes(String(r.name).toLowerCase())) ?? restaurants[0];
@@ -925,7 +925,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
               String(d.name) + ' — ₹' + String(d.price) + (d.eligibleForProfile === false ? ' (not eligible for your profile)' : '')
             ).join('; ') + '. Only dishes marked eligible can be added.';
         }
-      } else if (/\\b(add|put)\\b/.test(lower) && /\\b(cart|basket)\\b/.test(lower)) {
+      } else if (/\b(add|put)\b/.test(lower) && /\b(cart|basket)\b/.test(lower)) {
         if (!recentMenu?.dishes?.length) {
           if (!recentSearch?.restaurants?.length) recentSearch = await searchRestaurants();
           const restaurant = recentSearch?.restaurants?.[0];
@@ -939,7 +939,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
         if (!dish) {
           answer = 'I cannot safely identify an eligible dish from the current menu. Ask me to show the menu, then enter the exact dish name and quantity.';
         } else {
-          const quantityMatch = lower.match(/\\b(\\d{1,2})\\s*(?:x|×)?\\b/);
+          const quantityMatch = lower.match(/\b(\d{1,2})\s*(?:x|×)?\b/);
           const quantity = quantityMatch ? Math.max(1, Math.min(20, Number(quantityMatch[1]))) : 1;
           const budget = extractExplicitBudget(parsed.data.messages);
           const result = await runFallbackTool('add_to_cart', {
@@ -969,7 +969,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
           answer = result.isError ? 'Order placement was blocked: ' + String((result.payload as any)?.error ?? 'request failed') :
             'Order placed successfully. Order ID: ' + String((result.payload as any)?.order?.id ?? 'returned by the order service') + '.';
         }
-      } else if (/\\b(track|tracking|status)\\b/.test(lower)) {
+      } else if (/\b(track|tracking|status)\b/.test(lower)) {
         const listed = await runFallbackTool('list_orders', {});
         const orders = (listed.payload as any)?.orders ?? [];
         const orderId = orders[0]?.id;
@@ -982,10 +982,13 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
       } else {
         const result = await searchRestaurants();
         const restaurants = (result as any)?.restaurants ?? [];
+        const distanceFiltered = (result as any)?.locationScope === 'distance-filtered';
+        const cityName = restaurants[0]?.city ?? authenticatedProfile!.city;
         answer = restaurants.length
-          ? 'Restaurants across ' + authenticatedProfile!.city + ': ' + restaurants.slice(0, 8).map((r: any) =>
-              String(r.name) + ' (' + String(r.cuisine ?? 'varied cuisine') + ', rating ' + String(r.rating ?? '—') + '/5)'
-            ).join('; ') + '. These are city-wide results, not distance-filtered nearby results. Ask for a restaurant menu to continue.'
+          ? 'Restaurants ' + (distanceFiltered ? 'within 10 km of your saved location' : 'across ' + cityName) + ': ' + restaurants.slice(0, 8).map((r: any) =>
+              String(r.name) + ' (' + String(r.cuisine ?? 'varied cuisine') + ', rating ' + String(r.rating ?? '—') + '/5' +
+              (typeof r.distanceKm === 'number' ? ', ' + r.distanceKm + ' km away' : '') + ')'
+            ).join('; ') + '. ' + (distanceFiltered ? '' : 'These are city-wide results, not distance-filtered nearby results. ') + 'Ask for a restaurant menu to continue.'
           : 'I could not find matching restaurants. Try specifying a cuisine or another city.';
       }
 
