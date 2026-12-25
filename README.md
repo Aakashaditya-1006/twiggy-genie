@@ -23,12 +23,14 @@ npm install
 npm run dataset:download
 npm run verify:dataset
 npm run db:generate
-npm run db:migrate
+npm run db:push
 npm run db:seed
 npm run dev:api
 ```
 
 API health check: `GET http://localhost:4000/health`.
+
+For a migration-based workflow instead of schema push, run `npm run db:migrate -- --name init`.
 
 ### Evaluator token
 
@@ -161,6 +163,28 @@ Set `EVAL_LIMIT=40` to run all sample intents. The harness creates a fresh evalu
 
 The default cost rates are for standard short-context `gpt-6.3-astra` usage: $8 per million input tokens and $40 per million output tokens. Update the `OPENAI_INPUT_COST_PER_1M` and `OPENAI_OUTPUT_COST_PER_1M` variables when changing model or processing tier.
 
+## Deployment — Stage 6
+
+A Render Blueprint is provided in `render.yaml` for the API, MCP server and static web app. A `vercel.json` is also provided if you prefer Vercel for the frontend.
+
+### Render deployment
+
+1. Create a PostgreSQL database on Neon (or another managed PostgreSQL provider) and copy its connection string with SSL enabled.
+2. In Render, choose **New → Blueprint**, connect this public GitHub repository and apply `render.yaml`.
+3. Set the prompted `DATABASE_URL` to the managed PostgreSQL connection string and `OPENAI_API_KEY` to your server-side API key.
+4. After the three services are created, copy the generated API `JWT_SECRET` into the MCP service's `JWT_SECRET` variable.
+5. Set the API service's `MCP_SERVER_BASE_URL` to the MCP service URL without `/mcp`.
+6. Set the MCP service's `MCP_API_BASE_URL` to the API service URL, and `CORS_ORIGIN` to the web app URL.
+7. Set the web service's `VITE_API_BASE_URL` to the API service URL, then redeploy the static site.
+
+The API start command applies the Prisma schema and seeds the dataset. The dataset is downloaded during the API build. Never commit database URLs, JWT secrets or API keys.
+
+### Vercel frontend alternative
+
+Import the repository into Vercel with the repository root as the project root. Set `VITE_API_BASE_URL` to the deployed API URL and deploy using the included `vercel.json`. The API and MCP server still need to be deployed separately.
+
+Free web services may sleep when idle. Use an always-on plan if the challenge evaluator requires consistently low cold-start latency.
+
 ### Current scope
 
-Stage 1 authentication/data foundation, Stage 2 Commerce API, Stage 3 authenticated MCP server, Stage 4 Genie web app/agent and Stage 5 evaluation harness are committed. Deployment and the final challenge walkthrough remain.
+Stage 1 authentication/data foundation, Stage 2 Commerce API, Stage 3 authenticated MCP server, Stage 4 Genie web app/agent, Stage 5 evaluation harness and Stage 6 deployment configuration are committed. The services still need to be deployed with your database URL and OpenAI API key, and the full evaluation suite must be run before the final walkthrough.
