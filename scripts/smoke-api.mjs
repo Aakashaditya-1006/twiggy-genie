@@ -83,7 +83,7 @@ assert(highCart.status === 201 && highCart.body.cart.total > 2000, 'High-value t
 const highPreview = await request('/api/orders/preview', {
   method: 'POST', headers: highHeaders, body: JSON.stringify({})
 });
-assert(highPreview.status === 201 && highPreview.body.requiresAdditionalHighValueApproval === true,
+assert(highPreview.status === 201 && highPreview.body.order?.requiresAdditionalHighValueApproval === true,
   'High-value preview did not require additional approval');
 const blockedHighOrder = await request('/api/orders', {
   method: 'POST', headers: highHeaders,
