@@ -246,7 +246,8 @@ const confirmationSchema = z.object({
   deliveryAddress: z.string().trim().min(5).max(300).optional()
 });
 const placeOrderSchema = z.object({
-  confirmationId: z.string().trim().min(10)
+  confirmationId: z.string().trim().min(10),
+  highValueApproval: z.boolean().default(false)
 });
 
 const ORDER_FLOW = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
@@ -313,7 +314,6 @@ async function validateCartForProfile(cart: Awaited<ReturnType<typeof getActiveC
       return { ok: false as const, status: 409, error: `Dish ${item.dish.name} contains a profile allergen` };
     }
   }
-  if (snapshot.total > MAX_ORDER_TOTAL) return { ok: false as const, status: 409, error: `Order total exceeds ₹${MAX_ORDER_TOTAL}; reduce the cart before ordering` };
   return { ok: true as const, snapshot, restaurant };
 }
 
@@ -521,6 +521,8 @@ app.post('/api/orders/preview', authenticate, async (req: AuthRequest, res, next
         restaurant: { id: validation.restaurant.id, name: validation.restaurant.name },
         items: cart.items.map(item => ({ dishId: item.dishId, name: item.dish.name, quantity: item.quantity, unitPrice: item.dish.price, lineTotal: item.dish.price * item.quantity })),
         total: validation.snapshot.total,
+        highValueThreshold: MAX_ORDER_TOTAL,
+        requiresAdditionalHighValueApproval: validation.snapshot.total > MAX_ORDER_TOTAL,
         deliveryAddress
       }
     });
@@ -548,6 +550,9 @@ app.post('/api/orders', authenticate, async (req: AuthRequest, res, next) => {
       if (!validation.ok) throw Object.assign(new Error(validation.error), { statusCode: validation.status });
       if (validation.snapshot.hash !== confirmation.cartHash || validation.snapshot.total !== confirmation.total) {
         throw Object.assign(new Error('Cart changed after preview. Generate a new order preview.'), { statusCode: 409 });
+      }
+      if (validation.snapshot.total > MAX_ORDER_TOTAL && !parsed.data.highValueApproval) {
+        throw Object.assign(new Error(`Order total exceeds ₹${MAX_ORDER_TOTAL}. A second explicit user approval is required.`), { statusCode: 409 });
       }
       const address = confirmation.deliveryAddress ?? profile.address;
       if (!address) throw Object.assign(new Error('Delivery address is required in profile or order preview'), { statusCode: 400 });
