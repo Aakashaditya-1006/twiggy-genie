@@ -102,7 +102,10 @@ const highCart = await request('/api/cart/items', {
   method: 'POST', headers: highHeaders,
   body: JSON.stringify({ dishId: 'D0001', quantity: 6 })
 });
-assert(highCart.status === 201 && highCart.body.cart.total > 2000, 'High-value test cart was not created above ₹2,000');
+assert(highCart.status === 201, `High-value test cart item was not added: ${JSON.stringify(highCart.body)}`);
+const highCartView = await request('/api/cart', { headers: highHeaders });
+assert(highCartView.status === 200 && highCartView.body.cart.total > 2000,
+  'High-value test cart was not created above ₹2,000');
 const highPreview = await request('/api/orders/preview', {
   method: 'POST', headers: highHeaders, body: JSON.stringify({})
 });
