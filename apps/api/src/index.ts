@@ -836,6 +836,35 @@ app.post('/api/orders/:orderId/cancel', authenticate, async (req: AuthRequest, r
 });
 
 
+const chatHistorySchema = z.object({
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().max(12000)
+  }).strict()).max(100)
+}).strict();
+
+app.get('/api/chat/history', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const session = await prisma.chatSession.findUnique({ where: { userId: req.userId! }, include: { messages: { orderBy: { createdAt: 'asc' }, take: 100 } } });
+    return res.json({ messages: session?.messages.map(message => ({ role: message.role, content: message.content, createdAt: message.createdAt })) ?? [] });
+  } catch (error) { return next(error); }
+});
+
+app.put('/api/chat/history', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const parsed = chatHistorySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid chat history', details: parsed.error.flatten() });
+    const messages = parsed.data.messages.filter(message => message.content.trim().length > 0).slice(-100);
+    await prisma.$transaction(async tx => {
+      const session = await tx.chatSession.upsert({ where: { userId: req.userId! }, create: { userId: req.userId! }, update: {} });
+      await tx.chatMessage.deleteMany({ where: { sessionId: session.id } });
+      if (messages.length) await tx.chatMessage.createMany({ data: messages.map(message => ({ sessionId: session.id, role: message.role, content: message.content })) });
+      await tx.chatSession.update({ where: { id: session.id }, data: { updatedAt: new Date() } });
+    });
+    return res.json({ saved: true, count: messages.length });
+  } catch (error) { return next(error); }
+});
+
 const chatRequestSchema = z.object({
   messages: z.array(z.object({
     role: z.enum(['user', 'assistant']),
