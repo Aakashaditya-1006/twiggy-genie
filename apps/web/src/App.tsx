@@ -144,6 +144,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'cart' | 'orders'>('cart');
   const [mobilePanel, setMobilePanel] = useState(false);
   const [showTools, setShowTools] = useState(true);
+  const [trackedOrder, setTrackedOrder] = useState<any | null>(null);
+  const [trackingBusy, setTrackingBusy] = useState(false);
+  const [trackingError, setTrackingError] = useState('');
   const messagesEnd = useRef<HTMLDivElement>(null);
   const toolHistoryRef = useRef<ToolHistory[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
@@ -300,6 +303,30 @@ export default function App() {
       setMenuItems(result.dishes ?? []);
     } catch (error) { setMenuError(error instanceof Error ? error.message : 'Could not load menu'); }
     finally { setMenuLoading(false); }
+  }
+
+  async function openOrderTracking(orderId: string) {
+    if (!token) return;
+    setTrackingBusy(true); setTrackingError(''); setTrackedOrder(null);
+    try { const result = await api(`/api/orders/${encodeURIComponent(orderId)}`, token); setTrackedOrder(result.order); }
+    catch (error) { setTrackingError(error instanceof Error ? error.message : 'Could not load order'); }
+    finally { setTrackingBusy(false); }
+  }
+
+  async function advanceDemoOrder() {
+    if (!token || !trackedOrder) return;
+    setTrackingBusy(true); setTrackingError('');
+    try { const result = await api(`/api/orders/${encodeURIComponent(trackedOrder.id)}/simulate-step`, token, { method: 'POST' }); setTrackedOrder(result.order); await refreshData(token); }
+    catch (error) { setTrackingError(error instanceof Error ? error.message : 'Could not advance demo status'); }
+    finally { setTrackingBusy(false); }
+  }
+
+  async function cancelTrackedOrder() {
+    if (!token || !trackedOrder || !window.confirm('Cancel this order?')) return;
+    setTrackingBusy(true); setTrackingError('');
+    try { const result = await api(`/api/orders/${encodeURIComponent(trackedOrder.id)}/cancel`, token, { method: 'POST' }); setTrackedOrder(result.order); await refreshData(token); }
+    catch (error) { setTrackingError(error instanceof Error ? error.message : 'Could not cancel order'); }
+    finally { setTrackingBusy(false); }
   }
 
   async function changeCartQuantity(itemId: string, quantity: number) {
@@ -577,7 +604,7 @@ export default function App() {
             </div>
           ) : (
             <div className="side-content">
-              {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><button onClick={() => sendMessage(`Track my order ${order.id}`)}>Track with Genie <ArrowUp size={12} /></button></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Completed orders will appear here.</p></div>}
+              {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><button onClick={() => void openOrderTracking(order.id)}>View tracking <ArrowUp size={12} /></button></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Completed orders will appear here.</p></div>}
             </div>
           )}
           <div className="profile-summary">
@@ -592,6 +619,26 @@ export default function App() {
         <button className="mobile-panel-toggle" onClick={() => setMobilePanel(true)}><ShoppingBag size={17} /> Order desk <span>{cart?.itemCount ?? 0}</span></button>
       </main>
 
+      {trackedOrder && (
+        <div className="tracking-backdrop">
+          <section className="tracking-modal" role="dialog" aria-modal="true" aria-label="Order tracking">
+            <div className="tracking-header"><div><div className="eyebrow">ORDER TRACKING</div><h2>{trackedOrder.restaurant?.name ?? 'Your order'}</h2><p>Order {trackedOrder.id}</p></div><button className="icon-button" onClick={() => setTrackedOrder(null)} aria-label="Close tracking"><X size={18} /></button></div>
+            <div className="tracking-summary"><div><span>Order total</span><strong>₹{trackedOrder.total}</strong></div><div><span>Placed</span><strong>{new Date(trackedOrder.createdAt).toLocaleString()}</strong></div><div><span>Delivery address</span><strong>{trackedOrder.deliveryAddress}</strong></div></div>
+            <div className="tracking-timeline">
+              {['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'].map((status, index) => { const currentIndex = ['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'].indexOf(trackedOrder.status); const complete = trackedOrder.status !== 'CANCELLED' && currentIndex >= index; return <div className={`tracking-step ${complete ? 'complete' : ''} ${trackedOrder.status === status ? 'current' : ''}`} key={status}><span className="tracking-node">{complete ? <Check size={13} /> : index + 1}</span><div><strong>{status.replaceAll('_',' ')}</strong><small>{status === 'PLACED' ? 'Order submitted' : status === 'ACCEPTED' ? 'Restaurant accepted the order' : status === 'PREPARING' ? 'Food preparation' : status === 'OUT_FOR_DELIVERY' ? 'Courier handoff' : 'Order completed'}</small></div></div>; })}
+              {trackedOrder.status === 'CANCELLED' && <div className="tracking-cancelled"><X size={15} /> Order cancelled</div>}
+            </div>
+            {trackingError && <div className="explorer-error">{trackingError}</div>}
+            <div className="tracking-disclaimer">This project uses a simulated order lifecycle. Status changes here are demo actions, not live restaurant or courier updates.</div>
+            <div className="tracking-actions">
+              {['PLACED','ACCEPTED'].includes(trackedOrder.status) && <button className="tracking-cancel" disabled={trackingBusy} onClick={() => void cancelTrackedOrder()}>Cancel order</button>}
+              {trackedOrder.status !== 'DELIVERED' && trackedOrder.status !== 'CANCELLED' && <button className="tracking-advance" disabled={trackingBusy} onClick={() => void advanceDemoOrder()}>{trackingBusy ? 'Updating…' : 'Advance demo status'}</button>}
+              <button className="outline-button" onClick={() => void openOrderTracking(trackedOrder.id)} disabled={trackingBusy}><RefreshCw size={13} /> Refresh</button>
+            </div>
+            <div className="tracking-items"><strong>Items</strong>{trackedOrder.items?.map(item => <div key={item.id}><span>{item.quantity} × {item.dishName}</span><span>₹{item.unitPrice * item.quantity}</span></div>)}</div>
+          </section>
+        </div>
+      )}
       {explorerOpen && (
         <div className="explorer-backdrop">
           <section className="explorer-panel" aria-label="Restaurant explorer">
