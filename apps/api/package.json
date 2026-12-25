@@ -29,7 +29,7 @@
     "@types/node": "^22.10.5",
     "prisma": "^6.19.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
+    "typescript": "^5.9.3",
     "@types/bcryptjs": "^2.4.6"
   }
 }
