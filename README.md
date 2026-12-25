@@ -23,7 +23,7 @@ npm install
 npm run dataset:download
 npm run verify:dataset
 npm run db:generate
-npm run db:migrate -- --name init
+npm run db:migrate
 npm run db:seed
 npm run dev:api
 ```
@@ -51,6 +51,39 @@ Response: `{"token":"<JWT>"}`. Send it on authenticated routes as `Authorization
 
 The challenge dataset is downloaded from the supplied challenge URL rather than duplicated in Git. It contains 120 restaurants, 3,000 dishes and 40 sample intents. Run `npm run dataset:download` before seeding.
 
+## Commerce API — Stage 2
+
+All commerce routes below require `Authorization: Bearer <JWT>`, except health, signup, login and evaluator token.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/restaurants` | Search by city, cuisine, rating, price band, open state, vegetarian availability and distance |
+| GET | `/api/restaurants/:restaurantId` | Restaurant details |
+| GET | `/api/restaurants/:restaurantId/menu` | Menu with diet eligibility and menu filters |
+| GET | `/api/cart` | View current user's cart |
+| POST | `/api/cart/items` | Add a dish and quantity |
+| PATCH | `/api/cart/items/:itemId` | Change quantity |
+| DELETE | `/api/cart/items/:itemId` | Remove a cart item |
+| DELETE | `/api/cart` | Clear cart |
+| POST | `/api/orders/preview` | Create a 10-minute, single-use confirmation ID |
+| POST | `/api/orders` | Place an order using the confirmation ID |
+| GET | `/api/orders` | List current user's orders |
+| GET | `/api/orders/:orderId` | Track one order |
+| POST | `/api/orders/:orderId/simulate-step` | Advance the simulated order lifecycle |
+| POST | `/api/orders/:orderId/cancel` | Cancel an order while PLACED or ACCEPTED |
+
+### Order safety
+
+- A cart is restricted to one restaurant.
+- The API blocks dishes that violate the user's saved diet or allergen profile.
+- Closed restaurants cannot receive new cart items or orders.
+- Order preview is mandatory. Its confirmation ID is user-bound, expires after 10 minutes, and is single-use.
+- Cart changes invalidate outstanding confirmations. Order placement revalidates the cart snapshot and profile inside a serializable database transaction.
+- Orders above ₹2,000 are rejected by the API. The agent layer must still ask for explicit confirmation above the challenge threshold before attempting placement.
+- The simulator advances `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
+
+Restaurant distance and travel-time estimates are returned when profile latitude/longitude are set. Travel time currently uses an explicitly labelled 20 km/h city-average assumption; it is not live traffic data.
+
 ### Current scope
 
-The Commerce API currently implements the Stage 1 foundation. Restaurant search, cart/order operations, MCP server, Genie UI, agent guardrails and evaluation suite are subsequent implementation stages and are not yet represented as complete.
+Stage 1 authentication/data foundation and Stage 2 Commerce API routes are committed. MCP server, Genie web application, agent orchestration, full evaluation harness and deployment remain to be implemented.
