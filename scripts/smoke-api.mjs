@@ -26,6 +26,9 @@ const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
 const menu = await request('/api/restaurants/R001/menu', { headers });
 assert(menu.status === 200 && Array.isArray(menu.body.dishes), 'R001 menu retrieval failed');
+const peanutDish = menu.body.dishes.find(dish => dish.id === 'D0010');
+assert(peanutDish?.allergens?.includes('peanut'),
+  `Seeded D0010 allergen data mismatch: ${JSON.stringify(peanutDish)}`);
 
 const overBudget = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1, maxTotal: 300 })
