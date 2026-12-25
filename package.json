@@ -16,7 +16,7 @@
     "dataset:download": "node scripts/download-dataset.mjs",
     "verify:dataset": "node scripts/verify-dataset.mjs",
     "test:smoke": "node scripts/smoke-api.mjs",
-    "db:push": "npm --workspace @twiggy/api exec prisma db push"
+    "db:push": "npm --workspace @twiggy/api exec -- prisma db push"
   },
   "engines": {
     "node": ">=20.11.0",
