@@ -8,7 +8,7 @@ This stage establishes the monorepo, PostgreSQL data model, challenge dataset lo
 
 ### Stack
 
-- Node.js 20.11+ and npm 10+
+- Node.js 22+ and npm 10+
 - TypeScript, Express and Zod
 - PostgreSQL 16 and Prisma 6
 - JWT bearer authentication
