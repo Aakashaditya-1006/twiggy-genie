@@ -1,3 +1,6 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 const api = process.env.API_URL ?? 'http://localhost:4000';
 if (!process.env.OPENAI_API_KEY) {
   console.log('Agent smoke test skipped: OPENAI_API_KEY is not configured.');
