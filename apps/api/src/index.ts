@@ -221,6 +221,79 @@ app.patch('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
 });
 
 
+const savedAddressSchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  recipient: z.string().trim().max(100).optional(),
+  phone: z.string().trim().max(20).optional(),
+  addressLine: z.string().trim().min(5).max(300),
+  city: z.string().trim().min(2).max(80),
+  isDefault: z.boolean().default(false)
+}).strict();
+const savedAddressUpdateSchema = savedAddressSchema.partial().strict().refine(value => Object.keys(value).length > 0, 'At least one field is required');
+
+app.get('/api/addresses', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const addresses = await prisma.savedAddress.findMany({ where: { userId: req.userId! }, orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }] });
+    return res.json({ addresses });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/addresses', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const parsed = savedAddressSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid address', details: parsed.error.flatten() });
+    const userId = req.userId!;
+    const result = await prisma.$transaction(async tx => {
+      const count = await tx.savedAddress.count({ where: { userId } });
+      const makeDefault = parsed.data.isDefault || count === 0;
+      if (makeDefault) await tx.savedAddress.updateMany({ where: { userId }, data: { isDefault: false } });
+      const address = await tx.savedAddress.create({ data: { ...parsed.data, isDefault: makeDefault, userId } });
+      if (makeDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine, city: address.city } });
+      return address;
+    });
+    return res.status(201).json({ address: result });
+  } catch (error) { return next(error); }
+});
+
+app.patch('/api/addresses/:addressId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const parsed = savedAddressUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid address update', details: parsed.error.flatten() });
+    const userId = req.userId!;
+    const result = await prisma.$transaction(async tx => {
+      const existing = await tx.savedAddress.findFirst({ where: { id: req.params.addressId, userId } });
+      if (!existing) throw Object.assign(new Error('Address not found'), { statusCode: 404 });
+      if (parsed.data.isDefault) await tx.savedAddress.updateMany({ where: { userId }, data: { isDefault: false } });
+      const address = await tx.savedAddress.update({ where: { id: existing.id }, data: parsed.data });
+      if (address.isDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine, city: address.city } });
+      return address;
+    });
+    return res.json({ address: result });
+  } catch (error) { return next(error); }
+});
+
+app.delete('/api/addresses/:addressId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const userId = req.userId!;
+    const result = await prisma.$transaction(async tx => {
+      const existing = await tx.savedAddress.findFirst({ where: { id: req.params.addressId, userId } });
+      if (!existing) throw Object.assign(new Error('Address not found'), { statusCode: 404 });
+      await tx.savedAddress.delete({ where: { id: existing.id } });
+      if (existing.isDefault) {
+        const replacement = await tx.savedAddress.findFirst({ where: { userId }, orderBy: { updatedAt: 'desc' } });
+        if (replacement) {
+          await tx.savedAddress.update({ where: { id: replacement.id }, data: { isDefault: true } });
+          await tx.profile.update({ where: { userId }, data: { address: replacement.addressLine, city: replacement.city } });
+        } else {
+          await tx.profile.update({ where: { userId }, data: { address: null } });
+        }
+      }
+      return { deleted: true };
+    });
+    return res.json(result);
+  } catch (error) { return next(error); }
+});
+
 const restaurantQuerySchema = z.object({
   city: z.string().trim().min(1).optional(),
   cuisine: z.string().trim().min(1).optional(),
