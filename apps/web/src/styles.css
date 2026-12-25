@@ -25,3 +25,8 @@
 .markdown-table td{color:#d7dfd0}.markdown-table tr:last-child td{border-bottom:0}
 .markdown-code{overflow:auto;padding:12px;border:1px solid #30392b;border-radius:8px;background:#10140f;color:#d8e6c8;font-size:11px;white-space:pre}
 .message-bubble strong{color:#edf3e7}.message-bubble em{color:#c8d5bc}
+
+
+/* Profile location capture */
+.location-button { width: 100%; justify-content: center; margin-top: 10px; }
+.location-status { margin: 8px 0 0; color: var(--muted, #9a9a92); font-size: 12px; line-height: 1.45; }
