@@ -722,14 +722,14 @@ function parseToolPayload(result: any): unknown {
 function extractExplicitBudget(messages: Array<{ role: string; content: string }>) {
   let budget: number | undefined;
   const patterns = [
-    /\\bunder\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bbelow\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bless than\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bno more than\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bnot exceed(?:ing)?\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bmaximum budget(?: of)?\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bbudget(?: of)?\\s*(?:₹|rs\\.?\\s*|inr\\s*)?([\\d,]+)/ig,
-    /\\bwithin\\s*(?:₹|rs\\.?\\s*|inr\\s*)([\\d,]+)/ig
+    /\bunder\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bbelow\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bless than\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bno more than\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bnot exceed(?:ing)?\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bmaximum budget(?: of)?\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bbudget(?: of)?\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)/ig,
+    /\bwithin\s*(?:₹|rs\.?\s*|inr\s*)([\d,]+)/ig
   ];
   for (const message of messages) {
     if (message.role !== 'user') continue;
