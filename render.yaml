@@ -3,7 +3,7 @@ services:
     name: twiggy-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run dataset:download && npm run db:generate && npm run build
+    buildCommand: npm install --include=dev && npm run dataset:download && npm run db:generate && npm run build
     startCommand: npm run db:push && npm run db:seed && npm --workspace @twiggy/api run start
     healthCheckPath: /health
     envVars:
@@ -28,7 +28,7 @@ services:
     name: twiggy-mcp
     runtime: node
     plan: free
-    buildCommand: npm install && npm --workspace @twiggy/mcp-server run build
+    buildCommand: npm install --include=dev && npm --workspace @twiggy/mcp-server run build
     startCommand: npm --workspace @twiggy/mcp-server run start
     healthCheckPath: /health
     envVars:
@@ -48,7 +48,7 @@ services:
   - type: web
     name: twiggy-web
     runtime: static
-    buildCommand: npm install && npm --workspace @twiggy/web run build
+    buildCommand: npm install --include=dev && npm --workspace @twiggy/web run build
     staticPublishPath: apps/web/dist
     envVars:
       - key: VITE_API_BASE_URL
