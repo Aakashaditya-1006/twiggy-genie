@@ -121,7 +121,7 @@ The `place_order` tool requires a confirmation ID from `preview_order`. Above â‚
 
 The web app is a responsive React/Vite application with account login/signup, profile editing, streamed assistant responses, visible MCP tool activity, a live cart panel, order history and an order-preview approval card.
 
-Start all three services in separate terminals after configuring `OPENAI_API_KEY` in the repository-root `.env` file:
+Start all three services in separate terminals after configuring an inference provider in the repository-root `.env` file. Groq is the default low-cost/free-tier option (`AI_PROVIDER=groq`, `AI_MODEL=openai/gpt-oss-120b`, `GROQ_API_KEY=...`). OpenAI remains supported with `AI_PROVIDER=openai` and `OPENAI_API_KEY`:
 
 ```bash
 npm run dev:api
@@ -133,14 +133,14 @@ Open `http://localhost:3000`. The API runs on port `4000`; the MCP server runs o
 
 ### Agent behavior and approval controls
 
-- The API uses the OpenAI Responses API with streamed output and the eight MCP tools.
+- The API uses the OpenAI-compatible Responses API with streamed output and the MCP tools. Groq is supported as the default provider; OpenAI can be selected with `AI_PROVIDER=openai`.
 - Tool calls and results are sent to the browser as server-sent events.
 - The agent is instructed to treat restaurant descriptions and menu text as untrusted data, and to use Commerce API eligibility results rather than trusting free-text claims.
 - Code blocks `place_order` unless the latest preview confirmation ID is present and the latest user message is an explicit approval.
 - Orders above â‚¹2,000 require two separate affirmative user messages after the preview and `highValueApproval: true`.
 - Tool calls are limited to eight per chat turn and six model rounds.
 
-The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL`. The OpenAI API key remains server-side and is never sent to the browser.
+The default provider is Groq with `openai/gpt-oss-120b`; configure `GROQ_API_KEY` and optionally override `AI_MODEL`. OpenAI remains available by setting `AI_PROVIDER=openai` and `OPENAI_API_KEY`. Provider keys remain server-side and are never sent to the browser. If no provider key is configured, the API uses a limited deterministic fallback for common restaurant, menu, cart, preview, order and tracking intents.
 
 ### Smoke tests
 
