@@ -275,7 +275,7 @@ export default function App() {
       if (cuisineFilter) params.set('cuisine', cuisineFilter);
       if (ratingFilter !== '0') params.set('minRating', ratingFilter);
       if (priceFilter) params.set('maxPriceBand', priceFilter);
-      if (profile.diet === 'veg' || profile.diet === 'jain') params.set('vegOnly', 'true');
+      // The API applies the saved diet as a dish-eligibility filter. Do not request strict vegetarian-only venues here: mixed-menu restaurants can still offer safe vegetarian dishes.
       if (distanceFilter) {
         if (profile.lat == null || profile.lng == null) throw new Error('Save your current coordinates in Food preferences before using distance filters.');
         params.set('maxDistanceKm', distanceFilter);
