@@ -140,3 +140,21 @@
 .address-error{margin:0;color:#e6a18e;font-size:10px}
 .address-save-button{align-self:flex-start}
 @media(max-width:520px){.address-add-grid{grid-template-columns:1fr}.address-add-grid .address-line-field{grid-column:auto}.saved-address-card{flex-direction:column}.saved-address-actions{align-self:flex-end}}
+
+
+/* Saved restaurants and reorder actions */
+.side-tabs{gap:5px}
+.side-tabs button{min-width:0;flex:1;justify-content:center;padding-left:7px;padding-right:7px}
+.restaurant-card-actions{display:flex;align-items:center;gap:8px}
+.favorite-toggle{width:29px;height:29px;display:grid;place-items:center;border:1px solid #3b4635;border-radius:8px;background:#171e16;color:#9ba791;cursor:pointer}
+.favorite-toggle.active{color:#e8a0a0;border-color:#714a4a;background:#2a1c1c}
+.favorite-toggle:disabled{opacity:.5;cursor:wait}
+.order-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.order-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #45513d;background:#20291c;color:#cbd9ba;border-radius:7px;padding:7px 9px;font-size:10px;cursor:pointer}
+.order-card-actions button:disabled{opacity:.5;cursor:wait}
+.favorite-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid #303b2c;background:#171e16;border-radius:9px;margin-bottom:8px}
+.favorite-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.favorite-row strong{font-size:11px;color:#e0e8d7}
+.favorite-row small{font-size:10px;color:#899482}
+.favorite-row button{width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;border:1px solid #714a4a;border-radius:7px;background:#2a1c1c;color:#e8a0a0;cursor:pointer}
+@media(max-width:480px){.side-tabs button{font-size:9px;gap:4px}.side-tabs button svg{width:12px}}
