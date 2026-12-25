@@ -1,0 +1,26 @@
+name: Twiggy CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run dataset:download
+      - run: npm run verify:dataset
+      - run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://twiggy:twiggy@localhost:5432/twiggy
+      - run: npm run build
+        env:
+          DATABASE_URL: postgresql://twiggy:twiggy@localhost:5432/twiggy
+          JWT_SECRET: ci-only-secret-value-that-is-long-enough
