@@ -17,6 +17,12 @@ services:
         generateValue: true
       - key: OPENAI_API_KEY
         sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: groq
+      - key: AI_MODEL
+        value: openai/gpt-oss-120b
       - key: OPENAI_MODEL
         value: gpt-6.3-astra
       - key: OPENAI_INPUT_COST_PER_1M
