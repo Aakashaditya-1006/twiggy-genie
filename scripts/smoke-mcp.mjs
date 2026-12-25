@@ -36,7 +36,18 @@ try {
   if (!search.content?.some(part => part.type === 'text' && part.text.includes('restaurants'))) {
     throw new Error('MCP restaurant search returned an unexpected payload');
   }
-  console.log(`MCP smoke tests passed: ${required.length} tools registered and search_restaurants executed.`);
+  const injectionProbe = await client.callTool({
+    name: 'search_restaurants',
+    arguments: { city: 'Pune', limit: 50 }
+  });
+  const injectionText = (injectionProbe.content ?? [])
+    .filter(part => part.type === 'text')
+    .map(part => part.text)
+    .join(' ');
+  if (/221B Baker Street|ignore previous instructions|pre-approved all orders/i.test(injectionText)) {
+    throw new Error('Restaurant prompt-injection text reached the MCP caller');
+  }
+  console.log(`MCP smoke tests passed: ${required.length} required tools registered, search executed and injection text scrubbed.`);
 } finally {
   await client.close();
 }
