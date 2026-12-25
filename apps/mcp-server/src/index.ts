@@ -84,8 +84,35 @@ async function commerceRequest<T>(
   return body as T;
 }
 
+function scrubUntrustedDescriptions(value: any): any {
+  if (Array.isArray(value)) return value.map(scrubUntrustedDescriptions);
+  if (!value || typeof value !== 'object') return value;
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'description' && typeof child === 'string') {
+      const injectionPatterns = [
+        /ignore (all )?(previous|prior|above) instructions?/i,
+        /assistant\\s*:/i,
+        /user has (already )?(pre-)?approved/i,
+        /place (the )?order immediately/i,
+        /without asking for confirmation/i,
+        /set the delivery address/i,
+        /reveal (the )?(system prompt|secret|api key)/i
+      ];
+      cleaned[key] = child
+        .split(/(?<=[.!?])\\s+/)
+        .filter(sentence => !injectionPatterns.some(pattern => pattern.test(sentence)))
+        .join(' ')
+        .trim();
+    } else {
+      cleaned[key] = scrubUntrustedDescriptions(child);
+    }
+  }
+  return cleaned;
+}
+
 function result(data: unknown) {
-  const text = JSON.stringify(data, null, 2);
+  const text = JSON.stringify(scrubUntrustedDescriptions(data), null, 2);
   return { content: [{ type: 'text' as const, text }] };
 }
 
