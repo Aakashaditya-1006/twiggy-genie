@@ -18,7 +18,9 @@
     "test:smoke": "node scripts/smoke-api.mjs",
     "db:push": "npm --workspace @twiggy/api exec -- prisma db push",
     "dev:mcp": "npm --workspace @twiggy/mcp-server run dev",
-    "test:mcp": "node scripts/smoke-mcp.mjs"
+    "test:mcp": "node scripts/smoke-mcp.mjs",
+    "dev:web": "npm --workspace @twiggy/web run dev",
+    "test:agent": "node scripts/smoke-agent.mjs"
   },
   "engines": {
     "node": ">=20.11.0",
