@@ -149,6 +149,18 @@ npm run test:agent
 
 The agent smoke test skips when `OPENAI_API_KEY` is not configured.
 
+## Evaluation harness — Stage 5
+
+Run at least 25 of the 40 supplied intents end-to-end:
+
+```bash
+npm run eval
+```
+
+Set `EVAL_LIMIT=40` to run all sample intents. The harness creates a fresh evaluator user for each case, calls the streamed Genie agent, inspects the resulting cart/orders, and reports task success, constraint violations, average tool calls, latency, token usage and estimated USD cost. Reports are saved under `evals/results/`.
+
+The default cost rates are for standard short-context `gpt-6.3-astra` usage: $8 per million input tokens and $40 per million output tokens. Update the `OPENAI_INPUT_COST_PER_1M` and `OPENAI_OUTPUT_COST_PER_1M` variables when changing model or processing tier.
+
 ### Current scope
 
-Stage 1 authentication/data foundation, Stage 2 Commerce API, Stage 3 authenticated MCP server and Stage 4 Genie web app/agent are committed. The evaluation harness, deployment and final walkthrough remain to be implemented.
+Stage 1 authentication/data foundation, Stage 2 Commerce API, Stage 3 authenticated MCP server, Stage 4 Genie web app/agent and Stage 5 evaluation harness are committed. Deployment and the final challenge walkthrough remain.
