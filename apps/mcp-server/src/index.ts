@@ -164,6 +164,56 @@ function registerTools(server: McpServer, token: string) {
     }
   });
 
+
+  server.registerTool('update_cart_item', {
+    description: 'Change the quantity of an existing item in the authenticated user cart.',
+    inputSchema: z.object({
+      itemId: z.string().min(1),
+      quantity: z.number().int().min(1).max(20)
+    })
+  }, async ({ itemId, quantity }) => {
+    try {
+      return result(await commerceRequest(token, `/api/cart/items/${encodeURIComponent(itemId)}`, {
+        method: 'PATCH', body: JSON.stringify({ quantity })
+      }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not update cart item' }), isError: true };
+    }
+  });
+
+  server.registerTool('remove_cart_item', {
+    description: 'Remove one item from the authenticated user cart.',
+    inputSchema: z.object({ itemId: z.string().min(1) })
+  }, async ({ itemId }) => {
+    try {
+      return result(await commerceRequest(token, `/api/cart/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not remove cart item' }), isError: true };
+    }
+  });
+
+  server.registerTool('clear_cart', {
+    description: 'Remove every item from the authenticated user cart. Use only when the user asks to empty or replace the cart.',
+    inputSchema: z.object({})
+  }, async () => {
+    try {
+      return result(await commerceRequest(token, '/api/cart', { method: 'DELETE' }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not clear cart' }), isError: true };
+    }
+  });
+
+  server.registerTool('list_orders', {
+    description: 'List recent orders belonging to the authenticated user.',
+    inputSchema: z.object({})
+  }, async () => {
+    try {
+      return result(await commerceRequest(token, '/api/orders'));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not list orders' }), isError: true };
+    }
+  });
+
   server.registerTool('preview_order', {
     description: 'Create a final order preview and a short-lived confirmation ID. Always call this before place_order and show the returned items, total and address to the user.',
     inputSchema: z.object({
