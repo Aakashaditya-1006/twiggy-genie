@@ -9,7 +9,13 @@
     "outDir": "dist",
     "rootDir": ".",
     "resolveJsonModule": true,
-    "noEmitOnError": true
+    "noEmitOnError": true,
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/**/*.ts", "prisma/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "prisma/**/*.ts"
+  ]
 }
