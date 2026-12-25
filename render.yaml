@@ -46,7 +46,6 @@ services:
   - type: web
     name: twiggy-web
     runtime: static
-    plan: free
     buildCommand: npm install && npm --workspace @twiggy/web run build
     staticPublishPath: apps/web/dist
     envVars:
