@@ -42,6 +42,7 @@ model User {
   confirmations OrderConfirmation[]
   addresses     SavedAddress[]
   favoriteRestaurants FavoriteRestaurant[]
+  favoriteDishes FavoriteDish[]
   chatSession ChatSession?
 }
 
@@ -90,6 +91,7 @@ model Dish {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   cartItems    CartItem[]
   orderItems   OrderItem[]
+  favoritedBy FavoriteDish[]
   @@index([restaurantId])
   @@index([vegType, price, spiceLevel])
 }
@@ -200,4 +202,16 @@ model ChatMessage {
   createdAt DateTime    @default(now())
   session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   @@index([sessionId, createdAt])
+}
+
+
+model FavoriteDish {
+  id        String   @id @default(cuid())
+  userId    String
+  dishId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  @@unique([userId, dishId])
+  @@index([userId, createdAt])
 }
