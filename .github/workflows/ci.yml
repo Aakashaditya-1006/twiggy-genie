@@ -30,6 +30,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm audit --audit-level=high
+        continue-on-error: true
       - run: npm run dataset:download
       - run: npm run verify:dataset
       - run: npm run db:generate
