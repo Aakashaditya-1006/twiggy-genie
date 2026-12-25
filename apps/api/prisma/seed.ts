@@ -1,5 +1,5 @@
 import { PrismaClient, VegType } from '@prisma/client';
-import { readFile } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const prisma = new PrismaClient();
@@ -18,6 +18,11 @@ type DishRow = {
 async function main() {
   // npm workspace scripts execute with apps/api as the working directory.
   const datasetDir = resolve(process.cwd(), '../../dataset');
+  try {
+    await access(resolve(datasetDir, 'restaurants.json'));
+  } catch {
+    await import('../../../scripts/download-dataset.mjs');
+  }
   const restaurants = JSON.parse(await readFile(resolve(datasetDir, 'restaurants.json'), 'utf8')) as RestaurantRow[];
   const dishes = JSON.parse(await readFile(resolve(datasetDir, 'dishes.json'), 'utf8')) as DishRow[];
 
