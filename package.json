@@ -11,7 +11,8 @@
     "db:migrate": "npm --workspace @twiggy/api run db:migrate",
     "db:seed": "npm --workspace @twiggy/api run db:seed",
     "dataset:download": "node scripts/download-dataset.mjs",
-    "verify:dataset": "node scripts/verify-dataset.mjs"
+    "verify:dataset": "node scripts/verify-dataset.mjs",
+    "test:smoke": "node scripts/smoke-api.mjs"
   },
   "engines": { "node": ">=20.11.0", "npm": ">=10.0.0" },
   "devDependencies": { "fflate": "^0.8.2" }
