@@ -28,7 +28,7 @@ services:
     name: twiggy-mcp
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install && npm --workspace @twiggy/mcp-server run build
     startCommand: npm --workspace @twiggy/mcp-server run start
     healthCheckPath: /health
     envVars:
