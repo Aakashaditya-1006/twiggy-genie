@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUp, Check, ChefHat, CircleHelp, Clock3, CreditCard, LoaderCircle,
   LogOut, MapPin, MessageSquare, Minus, Plus, ShieldCheck, ShoppingBag,
@@ -13,7 +13,7 @@ type Profile = {
 type Cart = { id: string; items: Array<any>; itemCount: number; total: number };
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 type ToolHistory = { name: string; result: any; userMessageCountAtCall: number };
-type ToolEvent = { id: string; name: string; arguments?: any; result?: any; status: 'running' | 'success' | 'error' };
+type ToolEvent = { id: string; callId?: string; name: string; arguments?: any; result?: any; status: 'running' | 'success' | 'error' };
 
 async function api(path: string, token: string, init: RequestInit = {}) {
   const response = await fetch(`${API}${path}`, {
@@ -35,6 +35,73 @@ function parseSseBlock(block: string) {
   const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
   if (!data) return null;
   try { return { event, data: JSON.parse(data) }; } catch { return null; }
+}
+
+
+function renderInline(value: string, keyPrefix: string): ReactNode[] {
+  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
+  return value.split(pattern).filter(Boolean).map((part, index) => {
+    const key = keyPrefix + '-' + index;
+    if ((part.startsWith('**') && part.endsWith('**')) || (part.startsWith('__') && part.endsWith('__'))) return createElement('strong', { key }, part.slice(2, -2));
+    if ((part.startsWith('*') && part.endsWith('*')) || (part.startsWith('_') && part.endsWith('_'))) return createElement('em', { key }, part.slice(1, -1));
+    return part;
+  });
+}
+
+function renderMarkdown(markdown: string): ReactNode {
+  const lines = markdown.replace(/\r/g, '').split('\n');
+  const fence = String.fromCharCode(96).repeat(3);
+  const blocks: ReactNode[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) { index += 1; continue; }
+    if (line.trim().startsWith(fence)) {
+      const language = line.trim().slice(3).trim();
+      index += 1;
+      const code: string[] = [];
+      while (index < lines.length && !lines[index].trim().startsWith(fence)) code.push(lines[index++]);
+      if (index < lines.length) index += 1;
+      blocks.push(createElement('pre', { className: 'markdown-code', key: 'code-' + blocks.length }, createElement('code', { 'data-language': language }, code.join('\n'))));
+      continue;
+    }
+    if (/^\s*\|?.+\|.+\|?\s*$/.test(line) && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+      const cells = (row: string) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+      const headers = cells(line);
+      index += 2;
+      const rows: string[][] = [];
+      while (index < lines.length && lines[index].includes('|') && lines[index].trim()) rows.push(cells(lines[index++]));
+      blocks.push(createElement('div', { className: 'markdown-table-wrap', key: 'table-' + blocks.length },
+        createElement('table', { className: 'markdown-table' },
+          createElement('thead', null, createElement('tr', null, ...headers.map((cell, i) => createElement('th', { key: i }, ...renderInline(cell, 'th-' + i))))),
+          createElement('tbody', null, ...rows.map((row, ri) => createElement('tr', { key: ri },
+            ...headers.map((_, ci) => createElement('td', { key: ci }, ...renderInline(row[ci] ?? '', 'td-' + ri + '-' + ci)))))))));
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      blocks.push(createElement('h' + heading[1].length, { className: 'markdown-heading', key: 'heading-' + blocks.length }, ...renderInline(heading[2], 'h-' + blocks.length)));
+      index += 1;
+      continue;
+    }
+    if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+      const ordered = /^\s*\d+[.)]\s+/.test(line);
+      const items: ReactNode[] = [];
+      while (index < lines.length && (/^\s*[-*+]\s+/.test(lines[index]) || /^\s*\d+[.)]\s+/.test(lines[index]))) {
+        const content = lines[index++].replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/, '');
+        items.push(createElement('li', { key: items.length }, ...renderInline(content, 'li-' + items.length)));
+      }
+      blocks.push(createElement(ordered ? 'ol' : 'ul', { className: 'markdown-list', key: 'list-' + blocks.length }, ...items));
+      continue;
+    }
+    const paragraph = [line.trim()];
+    index += 1;
+    while (index < lines.length && lines[index].trim() && !/^#{1,3}\s+/.test(lines[index]) &&
+      !lines[index].trim().startsWith(fence) && !/^\s*[-*+]\s+/.test(lines[index]) &&
+      !/^\s*\d+[.)]\s+/.test(lines[index])) paragraph.push(lines[index++].trim());
+    blocks.push(createElement('p', { key: 'paragraph-' + blocks.length }, ...renderInline(paragraph.join(' '), 'p-' + blocks.length)));
+  }
+  return createElement(Fragment, null, ...blocks);
 }
 
 export default function App() {
@@ -189,13 +256,20 @@ export default function App() {
             return updated;
           });
         } else if (event === 'tool_start') {
-          const id = crypto.randomUUID();
-          eventIds.set(data.name, id);
-          setToolEvents(current => [...current, { id, name: data.name, arguments: data.arguments, status: 'running' }]);
+          const callId = String(data.callId ?? crypto.randomUUID());
+          const id = callId;
+          eventIds.set(callId, id);
+          setToolEvents(current => [...current, { id, callId, name: data.name, arguments: data.arguments, status: 'running' }]);
         } else if (event === 'tool_result') {
-          const id = eventIds.get(data.name) ?? crypto.randomUUID();
+          const callId = data.callId ? String(data.callId) : '';
+          const id = callId ? eventIds.get(callId) : undefined;
           const status = data.isError ? 'error' : 'success';
-          setToolEvents(current => current.map(item => item.id === id ? { ...item, result: data.result, status } : item));
+          setToolEvents(current => {
+            if (id) return current.map(item => item.id === id ? { ...item, result: data.result, status } : item);
+            const pendingIndex = current.map((item, i) => ({ item, i })).reverse().find(({ item }) => item.name === data.name && item.status === 'running')?.i;
+            return pendingIndex === undefined ? [...current, { id: crypto.randomUUID(), name: data.name, result: data.result, status }] :
+              current.map((item, i) => i === pendingIndex ? { ...item, result: data.result, status } : item);
+          });
           if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
             setToolHistory([]);
             toolHistoryRef.current = [];
@@ -322,7 +396,7 @@ export default function App() {
                 {message.role === 'assistant' && <div className="assistant-avatar"><Sparkles size={15} /></div>}
                 <div className="message-content">
                   <div className="message-label">{message.role === 'assistant' ? 'GENIE' : 'YOU'}</div>
-                  <div className="message-bubble">{message.content || (busy && index === messages.length - 1 ? <span className="typing"><i /><i /><i /></span> : '')}</div>
+                  <div className="message-bubble">{message.content ? renderMarkdown(message.content) : (busy && index === messages.length - 1 ? <span className="typing"><i /><i /><i /></span> : '')}</div>
                 </div>
               </div>
             ))}
