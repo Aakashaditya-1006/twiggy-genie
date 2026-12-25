@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { resolve } from 'node:path';
+dotenv.config({ path: resolve(process.cwd(), '../../.env') });
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import jwt from 'jsonwebtoken';
