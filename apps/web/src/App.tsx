@@ -39,7 +39,7 @@ function parseSseBlock(block: string) {
 
 
 function renderInline(value: string, keyPrefix: string): ReactNode[] {
-  value = value.replaceAll('\\\\*', '*').replaceAll('\\\\_', '_');
+  value = value.replaceAll(String.fromCharCode(92) + '*', '*').replaceAll(String.fromCharCode(92) + '_', '_');
   const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
   return value.split(pattern).filter(Boolean).map((part, index) => {
     const key = keyPrefix + '-' + index;
