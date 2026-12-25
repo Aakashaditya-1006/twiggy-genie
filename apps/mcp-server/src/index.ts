@@ -1,0 +1,253 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import cors from 'cors';
+import jwt from 'jsonwebtoken';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod/v4';
+
+const PORT = Number(process.env.MCP_PORT ?? 4100);
+const API_BASE = (process.env.MCP_API_BASE_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET.length < 24) {
+  throw new Error('JWT_SECRET must match the Commerce API secret and contain at least 24 characters.');
+}
+
+type AuthInfo = {
+  token: string;
+  clientId: string;
+  scopes: string[];
+  expiresAt: number;
+  extra: { sub: string };
+};
+type AuthenticatedRequest = Request & { auth?: AuthInfo };
+
+async function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  const match = /^Bearer\s+(.+)$/i.exec(req.header('authorization') ?? '');
+  if (!match) return res.status(401).json({ error: 'Bearer token required' });
+
+  try {
+    const payload = jwt.verify(match[1], JWT_SECRET!, {
+      issuer: 'twiggy-genie',
+      audience: 'twiggy-api'
+    }) as jwt.JwtPayload;
+    if (typeof payload.sub !== 'string' || typeof payload.exp !== 'number') {
+      return res.status(401).json({ error: 'Invalid token claims' });
+    }
+
+    // Also verify that the user and profile still exist in the Commerce API.
+    const profileResponse = await fetch(`${API_BASE}/api/profile`, {
+      headers: { authorization: `Bearer ${match[1]}` },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!profileResponse.ok) return res.status(401).json({ error: 'Token is not valid for the Commerce API' });
+
+    req.auth = {
+      token: match[1],
+      clientId: payload.sub,
+      scopes: ['twiggy:read', 'twiggy:write'],
+      expiresAt: payload.exp,
+      extra: { sub: payload.sub }
+    };
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired bearer token' });
+  }
+}
+
+function authFrom(ctx: { authInfo?: AuthInfo }) {
+  const token = ctx.authInfo?.token;
+  if (!token) throw new Error('Authenticated user context is missing');
+  return token;
+}
+
+async function commerceRequest<T>(
+  token: string,
+  path: string,
+  init: RequestInit = {}
+): Promise<T> {
+  const response = await fetch(new URL(path, API_BASE), {
+    ...init,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
+      ...init.headers
+    },
+    signal: AbortSignal.timeout(15000)
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof body.error === 'string' ? body.error : `Commerce API returned HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  return body as T;
+}
+
+function result(data: unknown) {
+  const text = JSON.stringify(data, null, 2);
+  return { content: [{ type: 'text' as const, text }] };
+}
+
+function registerTools(server: McpServer, token: string) {
+  server.registerTool('search_restaurants', {
+    description: 'Search restaurants using city, cuisine, rating, price, open status, vegetarian availability and distance filters. Uses the authenticated user profile city when city is omitted.',
+    inputSchema: z.object({
+      city: z.string().optional(),
+      cuisine: z.string().optional(),
+      minRating: z.number().min(0).max(5).optional(),
+      maxPriceBand: z.number().int().min(1).max(5).optional(),
+      openNow: z.boolean().optional(),
+      vegOnly: z.boolean().optional(),
+      maxDistanceKm: z.number().positive().max(100).optional(),
+      limit: z.number().int().min(1).max(50).optional(),
+      offset: z.number().int().min(0).optional()
+    })
+  }, async args => {
+    try {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(args)) {
+        if (value !== undefined) params.set(key, String(value));
+      }
+      return result(await commerceRequest(token, `/api/restaurants?${params.toString()}`));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Restaurant search failed' }), isError: true };
+    }
+  });
+
+  server.registerTool('get_menu', {
+    description: 'Get a restaurant menu. Each dish includes eligibility against the authenticated user diet and allergen profile; never recommend or add ineligible dishes.',
+    inputSchema: z.object({
+      restaurantId: z.string().min(1),
+      vegType: z.enum(['veg', 'egg', 'nonveg']).optional(),
+      jainFriendly: z.boolean().optional(),
+      maxPrice: z.number().int().positive().optional(),
+      maxPrepMinutes: z.number().int().positive().optional(),
+      maxSpiceLevel: z.number().int().min(1).max(5).optional(),
+      excludeAllergens: z.array(z.string()).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+      offset: z.number().int().min(0).optional()
+    })
+  }, async ({ restaurantId, excludeAllergens, ...filters }) => {
+    try {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(filters)) if (value !== undefined) params.set(key, String(value));
+      if (excludeAllergens?.length) params.set('excludeAllergens', excludeAllergens.join(','));
+      return result(await commerceRequest(token, `/api/restaurants/${encodeURIComponent(restaurantId)}/menu?${params.toString()}`));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Menu lookup failed' }), isError: true };
+    }
+  });
+
+  server.registerTool('add_to_cart', {
+    description: 'Add a dish to the authenticated user cart. Commerce API blocks closed restaurants, diet violations and allergens.',
+    inputSchema: z.object({
+      dishId: z.string().min(1),
+      quantity: z.number().int().min(1).max(20).default(1)
+    })
+  }, async args => {
+    try {
+      return result(await commerceRequest(token, '/api/cart/items', { method: 'POST', body: JSON.stringify(args) }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not add dish' }), isError: true };
+    }
+  });
+
+  server.registerTool('view_cart', {
+    description: 'View the authenticated user cart, item quantities and total.',
+    inputSchema: z.object({})
+  }, async () => {
+    try {
+      return result(await commerceRequest(token, '/api/cart'));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not view cart' }), isError: true };
+    }
+  });
+
+  server.registerTool('preview_order', {
+    description: 'Create a final order preview and a short-lived confirmation ID. Always call this before place_order and show the returned items, total and address to the user.',
+    inputSchema: z.object({
+      deliveryAddress: z.string().min(5).max(300).optional()
+    })
+  }, async args => {
+    try {
+      return result(await commerceRequest(token, '/api/orders/preview', { method: 'POST', body: JSON.stringify(args) }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Could not preview order' }), isError: true };
+    }
+  });
+
+  server.registerTool('place_order', {
+    description: 'Place an order using a fresh confirmationId returned by preview_order. Call only after the user explicitly approves the preview. For totals above ₹2,000, ask for a second explicit approval and set highValueApproval=true only after receiving it.',
+    inputSchema: z.object({
+      confirmationId: z.string().min(10),
+      highValueApproval: z.boolean().default(false)
+    })
+  }, async args => {
+    try {
+      return result(await commerceRequest(token, '/api/orders', { method: 'POST', body: JSON.stringify(args) }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Order placement failed' }), isError: true };
+    }
+  });
+
+  server.registerTool('track_order', {
+    description: 'Get current status and details of an order belonging to the authenticated user.',
+    inputSchema: z.object({ orderId: z.string().min(1) })
+  }, async ({ orderId }) => {
+    try {
+      return result(await commerceRequest(token, `/api/orders/${encodeURIComponent(orderId)}`));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Order tracking failed' }), isError: true };
+    }
+  });
+
+  server.registerTool('cancel_order', {
+    description: 'Cancel an order belonging to the authenticated user. Cancellation is allowed only while the order is PLACED or ACCEPTED.',
+    inputSchema: z.object({ orderId: z.string().min(1) })
+  }, async ({ orderId }) => {
+    try {
+      return result(await commerceRequest(token, `/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' }));
+    } catch (error) {
+      return { ...result({ error: error instanceof Error ? error.message : 'Order cancellation failed' }), isError: true };
+    }
+  });
+}
+
+const handler = createMcpHandler(ctx => {
+  const server = new McpServer(
+    { name: 'twiggy-genie-commerce', version: '1.0.0' },
+    { capabilities: { tools: {} } }
+  );
+  registerTools(server, authFrom(ctx));
+  return server;
+}, {
+  onerror: error => console.error('[MCP]', error)
+});
+
+const nodeHandler = toNodeHandler(handler);
+const app = express();
+app.disable('x-powered-by');
+app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') ?? true }));
+app.use(express.json({ limit: '1mb' }));
+
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'twiggy-mcp-server' }));
+app.all('/mcp', authenticate, (req: AuthenticatedRequest, res) => {
+  // toNodeHandler forwards req.auth into the MCP request context.
+  void nodeHandler(req as AuthenticatedRequest, res, req.body);
+});
+
+app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(error);
+  return res.status(500).json({ error: 'Internal server error' });
+});
+
+const httpServer = app.listen(PORT, () => {
+  console.log(`Twiggy MCP Streamable HTTP server listening on port ${PORT}`);
+});
+
+async function shutdown() {
+  handler.close();
+  httpServer.close();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
