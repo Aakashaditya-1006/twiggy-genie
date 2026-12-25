@@ -26,6 +26,11 @@ assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants)
 const menu = await request('/api/restaurants/R001/menu', { headers });
 assert(menu.status === 200 && Array.isArray(menu.body.dishes), 'R001 menu retrieval failed');
 
+const overBudget = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1, maxTotal: 300 })
+});
+assert(overBudget.status === 409, 'Explicit cart budget limit was not enforced');
+
 const added = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
 });
