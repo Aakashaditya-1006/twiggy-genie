@@ -140,6 +140,7 @@ model OrderConfirmation {
   id         String   @id @default(cuid())
   userId     String
   cartId     String
+  deliveryAddress String?
   cartHash   String
   total      Int
   expiresAt  DateTime
