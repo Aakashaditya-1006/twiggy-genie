@@ -1,0 +1,18 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-native food ordering platform with Commerce API, MCP server and Genie agent",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:api": "npm --workspace @twiggy/api run dev",
+    "build": "npm run build --workspaces --if-present",
+    "db:generate": "npm --workspace @twiggy/api run db:generate",
+    "db:migrate": "npm --workspace @twiggy/api run db:migrate",
+    "db:seed": "npm --workspace @twiggy/api run db:seed",
+    "dataset:download": "node scripts/download-dataset.mjs",
+    "verify:dataset": "node scripts/verify-dataset.mjs"
+  },
+  "engines": { "node": ">=20.11.0", "npm": ">=10.0.0" },
+  "devDependencies": { "fflate": "^0.8.2" }
+}
