@@ -362,17 +362,17 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
       if (q.vegOnly === true) {
         // A vegetarian-restaurant search requires every listed menu item to be vegetarian.
         const menuTypes = await prisma.dish.groupBy({
-          by: ['restaurantId', 'vegType'],
+          by: ['restaurantId', 'vegType', 'jainFriendly'],
           where: { restaurant: { city: requestedCity } }
         });
         const typesByRestaurant = new Map<string, Set<string>>();
         for (const item of menuTypes) {
           const types = typesByRestaurant.get(item.restaurantId) ?? new Set<string>();
-          types.add(item.vegType);
+          types.add(`${item.vegType}:${item.jainFriendly}`);
           typesByRestaurant.set(item.restaurantId, types);
         }
         const allowed = new Set([...typesByRestaurant.entries()]
-          .filter(([, types]) => types.size === 1 && types.has('veg'))
+          .filter(([, types]) => [...types].every(type => profile.diet === 'jain' ? type === 'veg:true' : type.startsWith('veg:')))
           .map(([restaurantId]) => restaurantId));
         filtered = filtered.filter(r => allowed.has(r.id));
       } else {
