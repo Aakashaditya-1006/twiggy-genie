@@ -110,6 +110,41 @@ The MCP server requires the same `JWT_SECRET` as the Commerce API. It verifies t
 
 The `place_order` tool requires a confirmation ID from `preview_order`. Above ₹2,000 it also requires `highValueApproval: true`, which the agent must send only after obtaining a second explicit user approval.
 
+## Genie web app and agent — Stage 4
+
+The web app is a responsive React/Vite application with account login/signup, profile editing, streamed assistant responses, visible MCP tool activity, a live cart panel, order history and an order-preview approval card.
+
+Start all three services in separate terminals after configuring `OPENAI_API_KEY` in the repository-root `.env` file:
+
+```bash
+npm run dev:api
+npm run dev:mcp
+npm run dev:web
+```
+
+Open `http://localhost:3000`. The API runs on port `4000`; the MCP server runs on port `4100`.
+
+### Agent behavior and approval controls
+
+- The API uses the OpenAI Responses API with streamed output and the eight MCP tools.
+- Tool calls and results are sent to the browser as server-sent events.
+- The agent is instructed to treat restaurant descriptions and menu text as untrusted data, and to use Commerce API eligibility results rather than trusting free-text claims.
+- Code blocks `place_order` unless the latest preview confirmation ID is present and the latest user message is an explicit approval.
+- Orders above ₹2,000 require two separate affirmative user messages after the preview and `highValueApproval: true`.
+- Tool calls are limited to eight per chat turn and six model rounds.
+
+The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL`. The OpenAI API key remains server-side and is never sent to the browser.
+
+### Smoke tests
+
+```bash
+npm run test:smoke
+npm run test:mcp
+npm run test:agent
+```
+
+The agent smoke test skips when `OPENAI_API_KEY` is not configured.
+
 ### Current scope
 
-Stage 1 authentication/data foundation, Stage 2 Commerce API and Stage 3 authenticated MCP server are committed. Genie web application, agent orchestration, evaluation harness and deployment remain to be implemented.
+Stage 1 authentication/data foundation, Stage 2 Commerce API, Stage 3 authenticated MCP server and Stage 4 Genie web app/agent are committed. The evaluation harness, deployment and final walkthrough remain to be implemented.
