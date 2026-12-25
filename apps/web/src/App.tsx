@@ -163,17 +163,19 @@ export default function App() {
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const [p, c, o, f] = await Promise.all([
+    const [p, c, o, f, h] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
       api('/api/orders', auth),
-      api('/api/favorites/restaurants', auth)
+      api('/api/favorites/restaurants', auth),
+      api('/api/chat/history', auth)
     ]);
     setProfile(p.profile);
     setProfileDraft(p.profile);
     setCart(c.cart);
     setOrders(o.orders);
     setFavoriteRestaurants(f.favorites ?? []);
+    if (h.messages?.length) { const history = h.messages.map((message: any) => ({ role: message.role, content: message.content })); messagesRef.current = history; setMessages(history); }
   }, []);
 
   useEffect(() => {
@@ -515,6 +517,7 @@ export default function App() {
         const parsed = parseSseBlock(buffer);
         if (parsed) await handleEvent(parsed.event, parsed.data);
       }
+      await api('/api/chat/history', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
     } catch (error) {
       setChatError(error instanceof Error ? error.message : 'Agent request failed');
     } finally {
