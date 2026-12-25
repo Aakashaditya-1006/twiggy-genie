@@ -342,6 +342,9 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
     if (q.maxDistanceKm !== undefined && (profile.lat === null || profile.lng === null)) {
       return res.status(400).json({ error: 'Set profile latitude and longitude before using maxDistanceKm' });
     }
+    if (q.maxDistanceKm !== undefined) {
+      filtered = filtered.filter(r => distanceKm(profile.lat!, profile.lng!, r.lat, r.lng) <= q.maxDistanceKm!);
+    }
     const total = filtered.length;
     const page = filtered.slice(q.offset, q.offset + q.limit);
     const prepStats = page.length
@@ -366,10 +369,10 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
           ? null
           : travelMinutes + prepByRestaurant.get(r.id)!
       };
-    }).filter(r => q.maxDistanceKm === undefined || (r.distanceKm !== undefined && r.distanceKm <= q.maxDistanceKm));
+    });
     return res.json({
       restaurants: data,
-      pagination: { total: q.maxDistanceKm === undefined ? total : data.length, limit: q.limit, offset: q.offset },
+      pagination: { total, limit: q.limit, offset: q.offset },
       estimateNote: 'Travel time is an estimate using a 20 km/h city-average assumption; minimum prep time is the fastest listed dish.'
     });
   } catch (error) { return next(error); }
