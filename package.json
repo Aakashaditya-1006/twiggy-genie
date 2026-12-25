@@ -23,7 +23,7 @@
     "test:agent": "node scripts/smoke-agent.mjs"
   },
   "engines": {
-    "node": ">=20.11.0",
+    "node": ">=22.0.0",
     "npm": ">=10.0.0"
   },
   "devDependencies": {
