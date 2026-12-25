@@ -23,16 +23,6 @@ services:
         value: "8"
       - key: OPENAI_OUTPUT_COST_PER_1M
         value: "40"
-      - key: MCP_SERVER_BASE_URL
-        fromService:
-          name: twiggy-mcp
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: CORS_ORIGIN
-        fromService:
-          name: twiggy-web
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: twiggy-mcp
@@ -52,11 +42,6 @@ services:
       - key: MCP_API_BASE_URL
         fromService:
           name: twiggy-api
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: CORS_ORIGIN
-        fromService:
-          name: twiggy-web
           type: web
           envVarKey: RENDER_EXTERNAL_URL
 
