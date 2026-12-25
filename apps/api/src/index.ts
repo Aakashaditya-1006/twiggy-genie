@@ -885,10 +885,18 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
       const searchRestaurants = async () => {
         const cuisines = ['south indian', 'north indian', 'chinese', 'italian', 'mexican', 'thai', 'continental', 'pizza', 'biryani'];
         const cuisine = cuisines.find(value => lower.includes(value));
+        const requestedCity = lower.includes('bangalore') || lower.includes('bengaluru') ? 'Bengaluru'
+          : lower.includes('mumbai') || lower.includes('bombay') ? 'Mumbai'
+          : lower.includes('delhi') ? 'Delhi'
+          : lower.includes('hyderabad') ? 'Hyderabad'
+          : lower.includes('chennai') || lower.includes('madras') ? 'Chennai'
+          : lower.includes('pune') ? 'Pune' : authenticatedProfile!.city;
+        const wantsNearby = lower.includes('near') || lower.includes('nearby') || lower.includes('close to me');
         const result = await runFallbackTool('search_restaurants', {
-          city: authenticatedProfile!.city,
+          city: requestedCity,
           ...(cuisine ? { cuisine } : {}),
-          vegOnly: authenticatedProfile!.diet === 'veg' || authenticatedProfile!.diet === 'jain' || /vegetarian|\\bveg\\b/.test(lower),
+          vegOnly: authenticatedProfile!.diet === 'veg' || authenticatedProfile!.diet === 'jain' || lower.includes('vegetarian') || lower.includes(' veg'),
+          ...(wantsNearby && authenticatedProfile!.lat !== null && authenticatedProfile!.lng !== null ? { maxDistanceKm: 10 } : {}),
           limit: 10
         });
         recentSearch = result.payload;
