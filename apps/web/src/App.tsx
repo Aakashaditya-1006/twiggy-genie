@@ -2,7 +2,7 @@ import { createElement, Fragment, useCallback, useEffect, useMemo, useRef, useSt
 import {
   ArrowUp, Check, ChefHat, CircleHelp, Clock3, CreditCard, LoaderCircle,
   LogOut, MapPin, MessageSquare, Minus, Plus, ShieldCheck, ShoppingBag,
-  Sparkles, Utensils, X
+  Sparkles, Utensils, X, Search, SlidersHorizontal, Star, ChevronLeft, RefreshCw
 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000').replace(/\/$/, '');
@@ -124,6 +124,23 @@ export default function App() {
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
   const [locationStatus, setLocationStatus] = useState('');
   const [locating, setLocating] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [restaurants, setRestaurants] = useState<any[]>([]);
+  const [restaurantLoading, setRestaurantLoading] = useState(false);
+  const [restaurantError, setRestaurantError] = useState('');
+  const [restaurantQuery, setRestaurantQuery] = useState('');
+  const [cuisineFilter, setCuisineFilter] = useState('');
+  const [ratingFilter, setRatingFilter] = useState('0');
+  const [priceFilter, setPriceFilter] = useState('');
+  const [distanceFilter, setDistanceFilter] = useState('');
+  const [selectedRestaurant, setSelectedRestaurant] = useState<any | null>(null);
+  const [menuItems, setMenuItems] = useState<any[]>([]);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [menuError, setMenuError] = useState('');
+  const [menuMaxPrice, setMenuMaxPrice] = useState('');
+  const [menuMaxSpice, setMenuMaxSpice] = useState('');
+  const [menuMaxPrep, setMenuMaxPrep] = useState('');
+  const [addingDish, setAddingDish] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'cart' | 'orders'>('cart');
   const [mobilePanel, setMobilePanel] = useState(false);
   const [showTools, setShowTools] = useState(true);
@@ -249,6 +266,56 @@ export default function App() {
       setAuthError(error instanceof Error ? error.message : 'Could not save profile');
     }
   }
+
+  async function loadRestaurants() {
+    if (!token || !profile) return;
+    setRestaurantLoading(true); setRestaurantError('');
+    try {
+      const params = new URLSearchParams({ city: profile.city, limit: '50' });
+      if (cuisineFilter) params.set('cuisine', cuisineFilter);
+      if (ratingFilter !== '0') params.set('minRating', ratingFilter);
+      if (priceFilter) params.set('maxPriceBand', priceFilter);
+      if (profile.diet === 'veg' || profile.diet === 'jain') params.set('vegOnly', 'true');
+      if (distanceFilter) {
+        if (profile.lat == null || profile.lng == null) throw new Error('Save your current coordinates in Food preferences before using distance filters.');
+        params.set('maxDistanceKm', distanceFilter);
+      }
+      const result = await api(`/api/restaurants?${params.toString()}`, token);
+      setRestaurants(result.restaurants ?? []);
+    } catch (error) { setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants'); setRestaurants([]); }
+    finally { setRestaurantLoading(false); }
+  }
+
+  async function loadMenu(restaurant: any) {
+    if (!token) return;
+    setSelectedRestaurant(restaurant); setMenuLoading(true); setMenuError(''); setMenuItems([]);
+    try {
+      const params = new URLSearchParams({ limit: '100' });
+      if (profile?.diet === 'jain') params.set('jainFriendly', 'true');
+      if (menuMaxPrice) params.set('maxPrice', menuMaxPrice);
+      if (menuMaxSpice) params.set('maxSpiceLevel', menuMaxSpice);
+      if (menuMaxPrep) params.set('maxPrepMinutes', menuMaxPrep);
+      if (profile?.allergens?.length) params.set('excludeAllergens', profile.allergens.join(','));
+      const result = await api(`/api/restaurants/${encodeURIComponent(restaurant.id)}/menu?${params.toString()}`, token);
+      setMenuItems(result.dishes ?? []);
+    } catch (error) { setMenuError(error instanceof Error ? error.message : 'Could not load menu'); }
+    finally { setMenuLoading(false); }
+  }
+
+  async function addDishToCart(dishId: string) {
+    if (!token) return;
+    setAddingDish(dishId); setMenuError('');
+    try {
+      await api('/api/cart/items', token, { method: 'POST', body: JSON.stringify({ dishId, quantity: 1 }) });
+      const result = await api('/api/cart', token);
+      setCart(result.cart);
+    } catch (error) { setMenuError(error instanceof Error ? error.message : 'Could not add dish to cart'); }
+    finally { setAddingDish(null); }
+  }
+
+  useEffect(() => {
+    if (explorerOpen && profile) void loadRestaurants();
+  }, [explorerOpen, profile?.city, profile?.diet]);
 
   async function sendMessage(text = draft) {
     const value = text.trim();
@@ -399,6 +466,7 @@ export default function App() {
         <div className="brand-mark"><span className="brand-icon"><ChefHat size={19} /></span><span>Twiggy<span className="brand-light">Genie</span></span></div>
         <div className="topbar-center"><span className="status-dot" /> COMMERCE AGENT <span className="topbar-divider">/</span> <span className="muted">{profile?.city ?? 'Loading profile'}</span></div>
         <div className="topbar-actions">
+          <button className="explore-trigger" onClick={() => { setExplorerOpen(true); setSelectedRestaurant(null); }}> <Utensils size={15} /> Explore restaurants </button>
           <button className="profile-chip" onClick={() => setProfileOpen(true)}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
           <button className="icon-button" title="Sign out" onClick={logout}><LogOut size={17} /></button>
         </div>
@@ -508,6 +576,61 @@ export default function App() {
         <button className="mobile-panel-toggle" onClick={() => setMobilePanel(true)}><ShoppingBag size={17} /> Order desk <span>{cart?.itemCount ?? 0}</span></button>
       </main>
 
+      {explorerOpen && (
+        <div className="explorer-backdrop">
+          <section className="explorer-panel" aria-label="Restaurant explorer">
+            <div className="explorer-header">
+              <div><div className="eyebrow">DISCOVER FOOD</div><h2>{selectedRestaurant ? selectedRestaurant.name : `Restaurants in ${profile?.city ?? ''}`}</h2><p>Challenge dataset listings · recommendations respect your saved profile</p></div>
+              <button className="icon-button" onClick={() => { setExplorerOpen(false); setSelectedRestaurant(null); }} aria-label="Close explorer"><X size={18} /></button>
+            </div>
+            {selectedRestaurant ? (
+              <div className="explorer-detail">
+                <button className="explorer-back" onClick={() => { setSelectedRestaurant(null); setMenuItems([]); setMenuError(''); }}><ChevronLeft size={15} /> All restaurants</button>
+                <div className="restaurant-detail-meta"><span><Star size={14} /> {selectedRestaurant.rating?.toFixed?.(1) ?? selectedRestaurant.rating} / 5</span><span>{selectedRestaurant.cuisine}</span><span>Price band {selectedRestaurant.priceBand}</span><span>{selectedRestaurant.isOpen ? 'Listed open in dataset' : 'Listed closed in dataset'}</span></div>
+                <p className="restaurant-description">{selectedRestaurant.description}</p>
+                <div className="menu-filter-row">
+                  <label>Max price (₹)<input type="number" min="1" placeholder="Any" value={menuMaxPrice} onChange={e => setMenuMaxPrice(e.target.value)} /></label>
+                  <label>Max spice<select value={menuMaxSpice} onChange={e => setMenuMaxSpice(e.target.value)}><option value="">Any</option>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n} / 5</option>)}</select></label>
+                  <label>Prep time<select value={menuMaxPrep} onChange={e => setMenuMaxPrep(e.target.value)}><option value="">Any</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
+                  <button className="outline-button" onClick={() => void loadMenu(selectedRestaurant)}><SlidersHorizontal size={14} /> Apply</button>
+                </div>
+                {menuError && <div className="explorer-error">{menuError}</div>}
+                {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
+                  <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
+                    <div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><span className="menu-rating"><Star size={12} /> {dish.rating}</span></div>
+                    <h3>{dish.name}</h3><p>{dish.jainFriendly ? 'Jain-friendly · ' : ''}Spice {dish.spiceLevel}/5 · {dish.prepMinutes} min</p>
+                    {dish.allergens?.length > 0 && <small>Contains: {dish.allergens.join(', ')}</small>}
+                    <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
+                  </article>)}</div>
+                ) : <div className="explorer-empty">No menu items match these filters. Adjust the filters and try again.</div>}
+              </div>
+            ) : (
+              <div className="explorer-content">
+                <div className="explorer-filters">
+                  <label className="explorer-search"><Search size={16} /><input value={restaurantQuery} onChange={e => setRestaurantQuery(e.target.value)} placeholder="Search restaurant or cuisine" /></label>
+                  <label>Cuisine<select value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)}><option value="">All cuisines</option>{['South Indian','North Indian','Chinese','Italian','Mexican','Thai','Continental','Street Food','Desserts'].map(c => <option key={c} value={c}>{c}</option>)}</select></label>
+                  <label>Rating<select value={ratingFilter} onChange={e => setRatingFilter(e.target.value)}><option value="0">Any rating</option><option value="3">3.0+</option><option value="4">4.0+</option><option value="4.5">4.5+</option></select></label>
+                  <label>Price<select value={priceFilter} onChange={e => setPriceFilter(e.target.value)}><option value="">Any price</option><option value="1">Up to ₹200</option><option value="2">Up to ₹500</option><option value="3">Up to ₹1,000</option></select></label>
+                  <label>Distance<select value={distanceFilter} onChange={e => setDistanceFilter(e.target.value)}><option value="">Any distance</option><option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option></select></label>
+                  <button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button>
+                </div>
+                <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
+                {restaurantError && <div className="explorer-error">{restaurantError}</div>}
+                {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
+                  <div className="restaurant-grid">{restaurants.filter(r => `${r.name} ${r.cuisine}`.toLowerCase().includes(restaurantQuery.toLowerCase())).map(restaurant => <article className="restaurant-card" key={restaurant.id}>
+                    <div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span></div>
+                    <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
+                    <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
+                    <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
+                  </article>)}</div>
+                )}
+                {!restaurantLoading && !restaurantError && restaurants.length === 0 && <div className="explorer-empty">No matching restaurants were found in this dataset for the selected filters.</div>}
+              </div>
+            )}
+            <div className="explorer-footer"><span>{selectedRestaurant ? `${menuItems.length} menu items loaded` : `${restaurants.length} restaurants loaded`}</span><span>Diet: {profile?.diet} · Allergens: {profile?.allergens?.length ? profile.allergens.join(', ') : 'none listed'}</span></div>
+          </section>
+        </div>
+      )}
       {profileOpen && profileDraft && (
         <div className="modal-backdrop" onClick={() => setProfileOpen(false)}>
           <div className="profile-modal" onClick={e => e.stopPropagation()}>
