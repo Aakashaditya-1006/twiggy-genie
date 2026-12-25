@@ -24,7 +24,7 @@ assert(patched.status === 200, 'Profile update failed');
 
 const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
-const menu = await request('/api/restaurants/R001/menu', { headers });
+const menu = await request('/api/restaurants/R001/menu?limit=100', { headers });
 assert(menu.status === 200 && Array.isArray(menu.body.dishes), 'R001 menu retrieval failed');
 const peanutDish = menu.body.dishes.find(dish => dish.id === 'D0010');
 assert(peanutDish?.allergens?.includes('peanut'),
