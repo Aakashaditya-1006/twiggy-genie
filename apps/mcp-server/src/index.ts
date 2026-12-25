@@ -170,7 +170,8 @@ function registerTools(server: McpServer, token: string) {
     description: 'Add a dish to the authenticated user cart. Commerce API blocks closed restaurants, diet violations and allergens.',
     inputSchema: z.object({
       dishId: z.string().min(1),
-      quantity: z.number().int().min(1).max(20).default(1)
+      quantity: z.number().int().min(1).max(20).default(1),
+      maxTotal: z.number().int().positive().max(100000).optional()
     })
   }, async args => {
     try {
@@ -196,12 +197,13 @@ function registerTools(server: McpServer, token: string) {
     description: 'Change the quantity of an existing item in the authenticated user cart.',
     inputSchema: z.object({
       itemId: z.string().min(1),
-      quantity: z.number().int().min(1).max(20)
+      quantity: z.number().int().min(1).max(20),
+      maxTotal: z.number().int().positive().max(100000).optional()
     })
-  }, async ({ itemId, quantity }) => {
+  }, async ({ itemId, quantity, maxTotal }) => {
     try {
       return result(await commerceRequest(token, `/api/cart/items/${encodeURIComponent(itemId)}`, {
-        method: 'PATCH', body: JSON.stringify({ quantity })
+        method: 'PATCH', body: JSON.stringify({ quantity, maxTotal })
       }));
     } catch (error) {
       return { ...result({ error: error instanceof Error ? error.message : 'Could not update cart item' }), isError: true };
