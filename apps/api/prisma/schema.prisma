@@ -41,6 +41,7 @@ model User {
   orders        Order[]
   confirmations OrderConfirmation[]
   addresses     SavedAddress[]
+  favoriteRestaurants FavoriteRestaurant[]
 }
 
 model Profile {
@@ -70,6 +71,7 @@ model Restaurant {
   priceBand   Int
   dishes      Dish[]
   orders      Order[]
+  favoritedBy FavoriteRestaurant[]
   @@index([city, isOpen, rating])
 }
 
@@ -165,4 +167,16 @@ model SavedAddress {
   updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, isDefault])
+}
+
+
+model FavoriteRestaurant {
+  id           String     @id @default(cuid())
+  userId       String
+  restaurantId String
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  @@unique([userId, restaurantId])
+  @@index([userId, createdAt])
 }
