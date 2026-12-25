@@ -763,7 +763,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
 
   const startedAt = Date.now();
   const model = process.env.OPENAI_MODEL ?? 'gpt-6.3-astra';
-  let authenticatedProfile;
+  let authenticatedProfile: Awaited<ReturnType<typeof prisma.profile.findUnique>>;
   try {
     authenticatedProfile = await prisma.profile.findUnique({ where: { userId: req.userId! } });
   } catch (error) {
