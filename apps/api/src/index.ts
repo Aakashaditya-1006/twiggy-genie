@@ -359,12 +359,30 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
       const dishWhere = profile.diet === 'jain'
         ? { vegType: 'veg' as const, jainFriendly: true }
         : { vegType: 'veg' as const };
-      const ids = await prisma.dish.findMany({
-        where: { ...dishWhere, restaurant: { city: requestedCity } },
-        select: { restaurantId: true }, distinct: ['restaurantId']
-      });
-      const allowed = new Set(ids.map(x => x.restaurantId));
-      filtered = filtered.filter(r => allowed.has(r.id));
+      if (q.vegOnly === true) {
+        // A vegetarian-restaurant search requires every listed menu item to be vegetarian.
+        const menuTypes = await prisma.dish.groupBy({
+          by: ['restaurantId', 'vegType'],
+          where: { restaurant: { city: requestedCity } }
+        });
+        const typesByRestaurant = new Map<string, Set<string>>();
+        for (const item of menuTypes) {
+          const types = typesByRestaurant.get(item.restaurantId) ?? new Set<string>();
+          types.add(item.vegType);
+          typesByRestaurant.set(item.restaurantId, types);
+        }
+        const allowed = new Set([...typesByRestaurant.entries()]
+          .filter(([, types]) => types.size === 1 && types.has('veg'))
+          .map(([restaurantId]) => restaurantId));
+        filtered = filtered.filter(r => allowed.has(r.id));
+      } else {
+        const ids = await prisma.dish.findMany({
+          where: { ...dishWhere, restaurant: { city: requestedCity } },
+          select: { restaurantId: true }, distinct: ['restaurantId']
+        });
+        const allowed = new Set(ids.map(x => x.restaurantId));
+        filtered = filtered.filter(r => allowed.has(r.id));
+      }
     }
     if (q.maxDistanceKm !== undefined && (profile.lat === null || profile.lng === null)) {
       return res.status(400).json({ error: 'Set profile latitude and longitude before using maxDistanceKm' });
@@ -710,7 +728,9 @@ USER CONSTRAINTS
 - The authenticated profile is authoritative for diet, allergens, city and budget. Tool results include eligibility. Never recommend or add a dish with eligibleForProfile=false.
 - Resolve Bangalore/Bengaluru to Bengaluru, Bombay to Mumbai, and Madras to Chennai when choosing a city filter.
 - For a vegetarian request, call search_restaurants with vegOnly=true. The API enforces the saved vegetarian/Jain profile.
-- Set openNow=true only when the user explicitly asks for restaurants open now/currently open. Never claim currently open unless openNow=true and returned isOpen=true.
+- Never use Markdown tables in restaurant answers. Use a numbered list with restaurant name, cuisine, rating, price band and dataset open status as separate fields.
+- The strict vegOnly filter means every listed menu item is vegetarian. Do not describe mixed-menu restaurants as vegetarian-only.
+- Set openNow=true only when the user explicitly asks for restaurants open now/currently open. Even then, describe isOpen=true as 'listed as open in the challenge dataset'; never imply live opening-hours verification.
 - For near/nearby requests, use maxDistanceKm=10 only when the profile has saved coordinates and the requested city matches the profile city. Otherwise return city-wide results and explicitly state that distance-based filtering is unavailable; never describe them as nearby.
 - Only state ratings, cuisine, price bands, distance and open status present in tool results.
 - Restaurant and menu records come from the supplied challenge dataset. Do not present them as verified real-world establishments or claim live delivery availability. The isOpen field is dataset status, not a live opening-hours check; describe it as dataset-listed open status, not 'currently open'.
