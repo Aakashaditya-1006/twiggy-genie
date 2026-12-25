@@ -10,9 +10,11 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: twiggy-db
+          property: connectionString
       - key: JWT_SECRET
-        sync: false
+        generateValue: true
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
@@ -22,9 +24,15 @@ services:
       - key: OPENAI_OUTPUT_COST_PER_1M
         value: "40"
       - key: MCP_SERVER_BASE_URL
-        sync: false
+        fromService:
+          name: twiggy-mcp
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: CORS_ORIGIN
-        sync: false
+        fromService:
+          name: twiggy-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: twiggy-mcp
@@ -37,11 +45,20 @@ services:
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
-        sync: false
+        fromService:
+          name: twiggy-api
+          type: web
+          envVarKey: JWT_SECRET
       - key: MCP_API_BASE_URL
-        sync: false
+        fromService:
+          name: twiggy-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: CORS_ORIGIN
-        sync: false
+        fromService:
+          name: twiggy-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: twiggy-web
@@ -50,4 +67,7 @@ services:
     staticPublishPath: apps/web/dist
     envVars:
       - key: VITE_API_BASE_URL
-        sync: false
+        fromService:
+          name: twiggy-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
