@@ -1,6 +1,6 @@
 import { createElement, Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowUp, Check, ChefHat, CircleHelp, Clock3, CreditCard, LoaderCircle,
+  ArrowUp, Check, ChefHat, CircleHelp, Clock3, CreditCard, Heart, LoaderCircle,
   LogOut, MapPin, MessageSquare, Minus, Plus, ShieldCheck, ShoppingBag,
   Sparkles, Utensils, X, Search, SlidersHorizontal, Star, ChevronLeft, RefreshCw
 } from 'lucide-react';
@@ -118,6 +118,9 @@ export default function App() {
   const [toolEvents, setToolEvents] = useState<ToolEvent[]>([]);
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
+  const [favoriteRestaurants, setFavoriteRestaurants] = useState<any[]>([]);
+  const [favoriteBusy, setFavoriteBusy] = useState<string | null>(null);
+  const [reorderBusy, setReorderBusy] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [chatError, setChatError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
@@ -141,7 +144,7 @@ export default function App() {
   const [menuMaxSpice, setMenuMaxSpice] = useState('');
   const [menuMaxPrep, setMenuMaxPrep] = useState('');
   const [addingDish, setAddingDish] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'cart' | 'orders'>('cart');
+  const [activeTab, setActiveTab] = useState<'cart' | 'orders' | 'favorites'>('cart');
   const [mobilePanel, setMobilePanel] = useState(false);
   const [showTools, setShowTools] = useState(true);
   const [trackedOrder, setTrackedOrder] = useState<any | null>(null);
@@ -160,15 +163,17 @@ export default function App() {
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const [p, c, o] = await Promise.all([
+    const [p, c, o, f] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
-      api('/api/orders', auth)
+      api('/api/orders', auth),
+      api('/api/favorites/restaurants', auth)
     ]);
     setProfile(p.profile);
     setProfileDraft(p.profile);
     setCart(c.cart);
     setOrders(o.orders);
+    setFavoriteRestaurants(f.favorites ?? []);
   }, []);
 
   useEffect(() => {
@@ -340,6 +345,25 @@ export default function App() {
     try { await api(`/api/addresses/${encodeURIComponent(id)}`, token, { method: 'DELETE' }); const [list,p] = await Promise.all([api('/api/addresses', token),api('/api/profile',token)]); setSavedAddresses(list.addresses ?? []); setProfile(p.profile); setProfileDraft(p.profile); }
     catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not delete address'); }
     finally { setAddressBusy(false); }
+  }
+
+  async function toggleFavoriteRestaurant(restaurantId: string) {
+    if (!token) return; setFavoriteBusy(restaurantId);
+    try {
+      const exists = favoriteRestaurants.some(item => item.restaurantId === restaurantId);
+      if (exists) await api(`/api/favorites/restaurants/${encodeURIComponent(restaurantId)}`, token, { method: 'DELETE' });
+      else await api(`/api/favorites/restaurants/${encodeURIComponent(restaurantId)}`, token, { method: 'POST' });
+      const result = await api('/api/favorites/restaurants', token); setFavoriteRestaurants(result.favorites ?? []);
+    } catch (error) { setRestaurantError(error instanceof Error ? error.message : 'Could not update favourites'); }
+    finally { setFavoriteBusy(null); }
+  }
+
+  async function reorderPreviousOrder(orderId: string) {
+    if (!token || !window.confirm('Replace your current cart with the items from this previous order? Items will be rechecked against your current diet and allergen settings.')) return;
+    setReorderBusy(orderId); setChatError('');
+    try { const result = await api(`/api/orders/${encodeURIComponent(orderId)}/reorder`, token, { method: 'POST' }); setCart(result.cart); setActiveTab('cart'); setMobilePanel(false); setChatError('Previous order items added. Review your cart and create a fresh order preview before confirming.'); }
+    catch (error) { setChatError(error instanceof Error ? error.message : 'Could not reorder this order'); }
+    finally { setReorderBusy(null); }
   }
 
   async function openOrderTracking(orderId: string) {
@@ -623,6 +647,7 @@ export default function App() {
           <div className="side-tabs">
             <button className={activeTab === 'cart' ? 'active' : ''} onClick={() => setActiveTab('cart')}><ShoppingBag size={15} /> Cart <span>{cart?.itemCount ?? 0}</span></button>
             <button className={activeTab === 'orders' ? 'active' : ''} onClick={() => setActiveTab('orders')}><Clock3 size={15} /> Orders <span>{orders.length}</span></button>
+            <button className={activeTab === 'favorites' ? 'active' : ''} onClick={() => setActiveTab('favorites')}><Heart size={14} /> Saved <span>{favoriteRestaurants.length}</span></button>
           </div>
           {activeTab === 'cart' ? (
             <div className="side-content">
@@ -641,7 +666,15 @@ export default function App() {
             </div>
           ) : (
             <div className="side-content">
-              {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><button onClick={() => void openOrderTracking(order.id)}>View tracking <ArrowUp size={12} /></button></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Completed orders will appear here.</p></div>}
+              {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><div className="order-card-actions"><button onClick={() => void openOrderTracking(order.id)}>View tracking <ArrowUp size={12} /></button><button disabled={reorderBusy === order.id} onClick={() => void reorderPreviousOrder(order.id)}>{reorderBusy === order.id ? 'Adding…' : 'Reorder'}</button></div></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Completed orders will appear here.</p></div>}
+            </div>
+          ) : activeTab === 'orders' ? (
+            <div className="side-content">
+              {orders.length ? orders.map(order => <div className="order-card" key={order.id}><div className="order-card-top"><strong>{order.restaurant?.name}</strong><span className={`order-status ${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></div><div className="order-card-meta">₹{order.total} · {order.items?.length ?? 0} item(s)</div><small>{new Date(order.createdAt).toLocaleString()}</small><div className="order-card-actions"><button onClick={() => void openOrderTracking(order.id)}>View tracking <ArrowUp size={12} /></button><button disabled={reorderBusy === order.id} onClick={() => void reorderPreviousOrder(order.id)}>{reorderBusy === order.id ? 'Adding…' : 'Reorder'}</button></div></div>) : <div className="empty-state"><div><Clock3 size={24} /></div><strong>No orders yet</strong><p>Your order history will appear here.</p></div>}
+            </div>
+          ) : (
+            <div className="side-content">
+              {favoriteRestaurants.length ? favoriteRestaurants.map(item => <div className="favorite-row" key={item.id}><div><strong>{item.restaurant.name}</strong><small>{item.restaurant.cuisine} · {item.restaurant.city}</small></div><button onClick={() => void toggleFavoriteRestaurant(item.restaurantId)} disabled={favoriteBusy === item.restaurantId} aria-label="Remove favourite"><Heart size={14} fill="currentColor" /></button></div>) : <div className="empty-state"><div><Heart size={24} /></div><strong>No saved restaurants</strong><p>Use the heart on a restaurant card to save it here.</p></div>}
             </div>
           )}
           <div className="profile-summary">
@@ -718,7 +751,7 @@ export default function App() {
                 {restaurantError && <div className="explorer-error">{restaurantError}</div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <div className="restaurant-grid">{restaurants.filter(r => `${r.name} ${r.cuisine}`.toLowerCase().includes(restaurantQuery.toLowerCase())).map(restaurant => <article className="restaurant-card" key={restaurant.id}>
-                    <div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span></div>
+                    <div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
                     <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
