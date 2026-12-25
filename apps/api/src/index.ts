@@ -219,15 +219,15 @@ const restaurantQuerySchema = z.object({
   cuisine: z.string().trim().min(1).optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
   maxPriceBand: z.coerce.number().int().min(1).max(5).optional(),
-  openNow: z.coerce.boolean().optional(),
-  vegOnly: z.coerce.boolean().optional(),
+  openNow: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
+  vegOnly: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
   maxDistanceKm: z.coerce.number().positive().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0)
 });
 const menuQuerySchema = z.object({
   vegType: z.enum(['veg', 'egg', 'nonveg']).optional(),
-  jainFriendly: z.coerce.boolean().optional(),
+  jainFriendly: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
   maxPrice: z.coerce.number().int().positive().optional(),
   maxPrepMinutes: z.coerce.number().int().positive().optional(),
   maxSpiceLevel: z.coerce.number().int().min(1).max(5).optional(),
@@ -478,6 +478,7 @@ app.post('/api/orders/preview', authenticate, async (req: AuthRequest, res, next
       data: {
         userId: req.userId!,
         cartId: cart.id,
+        deliveryAddress,
         cartHash: validation.snapshot.hash,
         total: validation.snapshot.total,
         expiresAt: new Date(Date.now() + CONFIRMATION_TTL_MS)
@@ -519,8 +520,8 @@ app.post('/api/orders', authenticate, async (req: AuthRequest, res, next) => {
       if (validation.snapshot.hash !== confirmation.cartHash || validation.snapshot.total !== confirmation.total) {
         throw Object.assign(new Error('Cart changed after preview. Generate a new order preview.'), { statusCode: 409 });
       }
-      const address = profile.address;
-      if (!address) throw Object.assign(new Error('Delivery address is required in profile'), { statusCode: 400 });
+      const address = confirmation.deliveryAddress ?? profile.address;
+      if (!address) throw Object.assign(new Error('Delivery address is required in profile or order preview'), { statusCode: 400 });
 
       const consumed = await tx.orderConfirmation.updateMany({
         where: { id: confirmation.id, userId, consumedAt: null, expiresAt: { gt: new Date() } },
@@ -611,8 +612,10 @@ app.post('/api/orders/:orderId/cancel', authenticate, async (req: AuthRequest, r
 });
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
-  return res.status(500).json({ error: 'Internal server error' });
+  const error = err as Error & { statusCode?: number; code?: string };
+  const status = error.statusCode ?? (error.code === 'P2002' ? 409 : 500);
+  if (status >= 500) console.error(error);
+  return res.status(status).json({ error: status >= 500 ? 'Internal server error' : error.message });
 });
 
 const server = app.listen(PORT, () => {
