@@ -867,7 +867,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
         return result.payload;
       };
 
-      if (/\\b(cart|basket)\\b/.test(lower) && /show|view|check|my|what|current|review/.test(lower)) {
+      if (/\\b(cart|basket)\\b/.test(lower) && /show|view|check|my|what|current/.test(lower)) {
         const result = await runFallbackTool('view_cart', {});
         const cart = (result.payload as any)?.cart;
         answer = result.isError ? 'I could not retrieve your cart. ' + String((result.payload as any)?.error ?? '') :
