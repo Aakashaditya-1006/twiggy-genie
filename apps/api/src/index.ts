@@ -264,7 +264,9 @@ app.patch('/api/addresses/:addressId', authenticate, async (req: AuthRequest, re
       const existing = await tx.savedAddress.findFirst({ where: { id: req.params.addressId, userId } });
       if (!existing) throw Object.assign(new Error('Address not found'), { statusCode: 404 });
       if (parsed.data.isDefault) await tx.savedAddress.updateMany({ where: { userId }, data: { isDefault: false } });
-      const address = await tx.savedAddress.update({ where: { id: existing.id }, data: parsed.data });
+      const patchData = { ...parsed.data };
+      if (patchData.isDefault === false) delete patchData.isDefault;
+      const address = await tx.savedAddress.update({ where: { id: existing.id }, data: patchData });
       if (address.isDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine, city: address.city } });
       return address;
     });
