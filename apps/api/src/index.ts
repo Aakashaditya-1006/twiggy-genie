@@ -400,6 +400,7 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
     return res.json({
       restaurants: data,
       pagination: { total, limit: q.limit, offset: q.offset },
+      dataSource: 'challenge_dataset',
       locationScope: q.maxDistanceKm !== undefined ? 'distance-filtered' : 'city-wide',
       distanceFilterApplied: q.maxDistanceKm !== undefined,
       hasSavedCoordinates: profile.lat !== null && profile.lng !== null,
@@ -709,6 +710,7 @@ USER CONSTRAINTS
 - Set openNow=true only when the user explicitly asks for restaurants open now/currently open. Never claim currently open unless openNow=true and returned isOpen=true.
 - For near/nearby requests, use maxDistanceKm=10 only when the profile has saved coordinates. Otherwise return city-wide results and explicitly state that distance-based filtering is unavailable; never describe them as nearby.
 - Only state ratings, cuisine, price bands, distance and open status present in tool results.
+- Restaurant and menu records come from the supplied challenge dataset. Do not present them as verified real-world establishments or claim live delivery availability. The isOpen field is dataset status, not a live opening-hours check; describe it as dataset-listed open status, not 'currently open'.
 - Never add an allergen-containing dish. Never reinterpret allergen names or assume trace amounts are safe.
 - A Jain profile requires veg and jainFriendly=true. An eggetarian profile may eat veg or egg, but not nonveg. A veg profile may eat veg only.
 - Keep one restaurant per cart. If the user switches restaurants, explain that the cart must be cleared first.
