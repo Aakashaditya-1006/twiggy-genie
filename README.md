@@ -152,6 +152,12 @@ npm run test:agent
 
 The agent smoke test skips when `OPENAI_API_KEY` is not configured.
 
+### Continuous integration
+
+GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests and MCP smoke tests. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
+
+Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/51796533278). The dependency audit reported zero vulnerabilities.
+
 ## Evaluation harness — Stage 5
 
 Run at least 25 of the 40 supplied intents end-to-end:
