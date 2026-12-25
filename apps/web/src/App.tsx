@@ -350,8 +350,8 @@ export default function App() {
                 <small><MapPin size={12} /> {latestPreview.order?.deliveryAddress}</small>
               </div>
               {latestPreview.requiresAdditionalHighValueApproval
-                ? <button className="confirm-button" disabled={busy || approvalCount >= 2} onClick={() => sendMessage('Yes, I confirm this order preview.')}>{approvalCount === 0 ? 'Approve preview · 1 of 2' : approvalCount === 1 ? 'Give second approval · 2 of 2' : 'Approvals submitted'} <Check size={15} /></button>
-                : <button className="confirm-button" disabled={busy || approvalCount >= 1} onClick={() => sendMessage('Yes, I confirm this order preview.')}>{approvalCount === 0 ? 'Confirm this order' : 'Confirmation submitted'} <Check size={15} /></button>}
+                ? <button className="confirm-button" disabled={busy || approvalCount >= 2} onClick={() => sendMessage('yes')}>{approvalCount === 0 ? 'Approve preview · 1 of 2' : approvalCount === 1 ? 'Give second approval · 2 of 2' : 'Approvals submitted'} <Check size={15} /></button>
+                : <button className="confirm-button" disabled={busy || approvalCount >= 1} onClick={() => sendMessage('yes')}>{approvalCount === 0 ? 'Confirm this order' : 'Confirmation submitted'} <Check size={15} /></button>}
               <div className="preview-expiry">Confirmation expires in 10 minutes. Cart changes require a new preview.</div>
             </div>
           )}
