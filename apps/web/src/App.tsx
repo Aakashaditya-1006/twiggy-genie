@@ -119,6 +119,7 @@ export default function App() {
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [favoriteRestaurants, setFavoriteRestaurants] = useState<any[]>([]);
+  const [favoriteDishes, setFavoriteDishes] = useState<any[]>([]);
   const [favoriteBusy, setFavoriteBusy] = useState<string | null>(null);
   const [reorderBusy, setReorderBusy] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -163,11 +164,12 @@ export default function App() {
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const [p, c, o, f, h] = await Promise.all([
+    const [p, c, o, f, d, h] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
       api('/api/orders', auth),
       api('/api/favorites/restaurants', auth),
+      api('/api/favorites/dishes', auth),
       api('/api/chat/history', auth)
     ]);
     setProfile(p.profile);
@@ -175,6 +177,7 @@ export default function App() {
     setCart(c.cart);
     setOrders(o.orders);
     setFavoriteRestaurants(f.favorites ?? []);
+    setFavoriteDishes(d.favorites ?? []);
     if (h.messages?.length) { const history = h.messages.map((message: any) => ({ role: message.role, content: message.content })); messagesRef.current = history; setMessages(history); }
   }, []);
 
@@ -357,6 +360,17 @@ export default function App() {
       else await api(`/api/favorites/restaurants/${encodeURIComponent(restaurantId)}`, token, { method: 'POST' });
       const result = await api('/api/favorites/restaurants', token); setFavoriteRestaurants(result.favorites ?? []);
     } catch (error) { setRestaurantError(error instanceof Error ? error.message : 'Could not update favourites'); }
+    finally { setFavoriteBusy(null); }
+  }
+
+  async function toggleFavoriteDish(dishId: string) {
+    if (!token) return; setFavoriteBusy(dishId);
+    try {
+      const exists = favoriteDishes.some(item => item.dishId === dishId);
+      if (exists) await api(`/api/favorites/dishes/${encodeURIComponent(dishId)}`, token, { method: 'DELETE' });
+      else await api(`/api/favorites/dishes/${encodeURIComponent(dishId)}`, token, { method: 'POST' });
+      const result = await api('/api/favorites/dishes', token); setFavoriteDishes(result.favorites ?? []);
+    } catch (error) { setMenuError(error instanceof Error ? error.message : 'Could not update saved dishes'); }
     finally { setFavoriteBusy(null); }
   }
 
@@ -650,7 +664,7 @@ export default function App() {
           <div className="side-tabs">
             <button className={activeTab === 'cart' ? 'active' : ''} onClick={() => setActiveTab('cart')}><ShoppingBag size={15} /> Cart <span>{cart?.itemCount ?? 0}</span></button>
             <button className={activeTab === 'orders' ? 'active' : ''} onClick={() => setActiveTab('orders')}><Clock3 size={15} /> Orders <span>{orders.length}</span></button>
-            <button className={activeTab === 'favorites' ? 'active' : ''} onClick={() => setActiveTab('favorites')}><Heart size={14} /> Saved <span>{favoriteRestaurants.length}</span></button>
+            <button className={activeTab === 'favorites' ? 'active' : ''} onClick={() => setActiveTab('favorites')}><Heart size={14} /> Saved <span>{favoriteRestaurants.length + favoriteDishes.length}</span></button>
           </div>
           {activeTab === 'cart' ? (
             <div className="side-content">
@@ -673,7 +687,7 @@ export default function App() {
             </div>
           ) : (
             <div className="side-content">
-              {favoriteRestaurants.length ? favoriteRestaurants.map(item => <div className="favorite-row" key={item.id}><div><strong>{item.restaurant.name}</strong><small>{item.restaurant.cuisine} · {item.restaurant.city}</small></div><button onClick={() => void toggleFavoriteRestaurant(item.restaurantId)} disabled={favoriteBusy === item.restaurantId} aria-label="Remove favourite"><Heart size={14} fill="currentColor" /></button></div>) : <div className="empty-state"><div><Heart size={24} /></div><strong>No saved restaurants</strong><p>Use the heart on a restaurant card to save it here.</p></div>}
+              {favoriteRestaurants.length || favoriteDishes.length ? <><div className="saved-group-title">RESTAURANTS</div>{favoriteRestaurants.map(item => <div className="favorite-row" key={item.id}><div><strong>{item.restaurant.name}</strong><small>{item.restaurant.cuisine} · {item.restaurant.city}</small></div><button onClick={() => void toggleFavoriteRestaurant(item.restaurantId)} disabled={favoriteBusy === item.restaurantId} aria-label="Remove favourite"><Heart size={14} fill="currentColor" /></button></div>)}<div className="saved-group-title">DISHES</div>{favoriteDishes.map(item => <div className="favorite-row" key={item.id}><div><strong>{item.dish.name}</strong><small>{item.dish.restaurant.name} · ₹{item.dish.price}</small></div><button onClick={() => void toggleFavoriteDish(item.dishId)} disabled={favoriteBusy === item.dishId} aria-label="Remove saved dish"><Heart size={14} fill="currentColor" /></button></div>)}</> : <div className="empty-state"><div><Heart size={24} /></div><strong>No saved items</strong><p>Use the heart on a restaurant or dish card to save it here.</p></div>}
             </div>
           )}
           <div className="profile-summary">
@@ -729,7 +743,7 @@ export default function App() {
                 {menuError && <div className="explorer-error">{menuError}</div>}
                 {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
                   <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
-                    <div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><span className="menu-rating"><Star size={12} /> {dish.rating}</span></div>
+                    <div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{dish.name}</h3><p>{dish.jainFriendly ? 'Jain-friendly · ' : ''}Spice {dish.spiceLevel}/5 · {dish.prepMinutes} min</p>
                     {dish.allergens?.length > 0 && <small>Contains: {dish.allergens.join(', ')}</small>}
                     <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
