@@ -103,6 +103,10 @@ The MCP server requires the same `JWT_SECRET` as the Commerce API. It verifies t
 - `get_menu`
 - `add_to_cart`
 - `view_cart`
+- `update_cart_item`
+- `remove_cart_item`
+- `clear_cart`
+- `list_orders`
 - `preview_order`
 - `place_order`
 - `track_order`
