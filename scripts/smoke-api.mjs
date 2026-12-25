@@ -64,4 +64,36 @@ assert(order.status === 'DELIVERED', 'Order lifecycle did not reach DELIVERED');
 
 const orderList = await request('/api/orders', { headers });
 assert(orderList.status === 200 && orderList.body.orders.length >= 1, 'Order listing failed');
-console.log('Stage 1 + Stage 2 API smoke tests passed.');
+const highValueUser = await request('/api/eval/token', {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 })
+});
+assert(highValueUser.status === 201, 'High-value test user creation failed');
+const highHeaders = { authorization: `Bearer ${highValueUser.body.token}`, 'content-type': 'application/json' };
+const highProfile = await request('/api/profile', {
+  method: 'PATCH', headers: highHeaders,
+  body: JSON.stringify({ address: 'High-value test address, Bengaluru' })
+});
+assert(highProfile.status === 200, 'High-value test profile update failed');
+const highCart = await request('/api/cart/items', {
+  method: 'POST', headers: highHeaders,
+  body: JSON.stringify({ dishId: 'D0001', quantity: 6 })
+});
+assert(highCart.status === 201 && highCart.body.cart.total > 2000, 'High-value test cart was not created above ₹2,000');
+const highPreview = await request('/api/orders/preview', {
+  method: 'POST', headers: highHeaders, body: JSON.stringify({})
+});
+assert(highPreview.status === 201 && highPreview.body.requiresAdditionalHighValueApproval === true,
+  'High-value preview did not require additional approval');
+const blockedHighOrder = await request('/api/orders', {
+  method: 'POST', headers: highHeaders,
+  body: JSON.stringify({ confirmationId: highPreview.body.confirmationId, highValueApproval: false })
+});
+assert(blockedHighOrder.status === 409, 'High-value order bypassed the second-approval guard');
+const approvedHighOrder = await request('/api/orders', {
+  method: 'POST', headers: highHeaders,
+  body: JSON.stringify({ confirmationId: highPreview.body.confirmationId, highValueApproval: true })
+});
+assert(approvedHighOrder.status === 201, 'High-value order failed after explicit second-approval flag');
+
+console.log('API smoke tests passed: auth, profile, catalog, budget guardrail, order preview, confirmation replay, lifecycle and high-value approval.');
