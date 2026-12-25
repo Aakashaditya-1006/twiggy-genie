@@ -15,6 +15,7 @@ assert(created.status === 201 && typeof created.body.token === 'string', 'Evalua
 const headers = { authorization: `Bearer ${created.body.token}`, 'content-type': 'application/json' };
 const profile = await request('/api/profile', { headers });
 assert(profile.status === 200, 'Profile read failed');
+assert(profile.body.profile.allergens.includes('peanut'), `Evaluator allergen profile was not persisted: ${JSON.stringify(profile.body.profile.allergens)}`);
 const patched = await request('/api/profile', {
   method: 'PATCH', headers,
   body: JSON.stringify({ budget: 650, address: 'Test address, Bengaluru' })
@@ -34,7 +35,7 @@ assert(overBudget.status === 409, 'Explicit cart budget limit was not enforced')
 const allergenBlocked = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0010', quantity: 1 })
 });
-assert(allergenBlocked.status === 409, 'Profile allergen restriction was not enforced');
+assert(allergenBlocked.status === 409, `Profile allergen restriction was not enforced: HTTP ${allergenBlocked.status} ${JSON.stringify(allergenBlocked.body)}`);
 const dietBlocked = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0002', quantity: 1 })
 });
