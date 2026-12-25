@@ -196,7 +196,7 @@ export default function App() {
           const id = eventIds.get(data.name) ?? crypto.randomUUID();
           const status = data.isError ? 'error' : 'success';
           setToolEvents(current => current.map(item => item.id === id ? { ...item, result: data.result, status } : item));
-          if (!data.isError && ['add_to_cart', 'place_order'].includes(data.name)) {
+          if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
             setToolHistory([]);
             toolHistoryRef.current = [];
           }
@@ -212,7 +212,7 @@ export default function App() {
               return next;
             });
           }
-          if (['add_to_cart', 'view_cart', 'place_order', 'cancel_order'].includes(data.name)) {
+          if (['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'view_cart', 'place_order', 'cancel_order', 'list_orders'].includes(data.name)) {
             try {
               const [c, o] = await Promise.all([api('/api/cart', token), api('/api/orders', token)]);
               setCart(c.cart);
