@@ -73,11 +73,10 @@ function renderMarkdown(markdown: string): ReactNode {
       index += 2;
       const rows: string[][] = [];
       while (index < lines.length && lines[index].includes('|') && lines[index].trim()) rows.push(cells(lines[index++]));
-      blocks.push(createElement('div', { className: 'markdown-table-wrap', key: 'table-' + blocks.length },
-        createElement('table', { className: 'markdown-table' },
-          createElement('thead', null, createElement('tr', null, ...headers.map((cell, i) => createElement('th', { key: i }, ...renderInline(cell, 'th-' + i))))),
-          createElement('tbody', null, ...rows.map((row, ri) => createElement('tr', { key: ri },
-            ...headers.map((_, ci) => createElement('td', { key: ci }, ...renderInline(row[ci] ?? '', 'td-' + ri + '-' + ci)))))))));
+      blocks.push(createElement('div', { className: 'answer-list', key: 'table-' + blocks.length },
+        ...rows.map((row, ri) => createElement('article', { className: 'answer-list-item', key: ri },
+          createElement('strong', null, ...renderInline(row[0] ?? headers[0] ?? '', 'answer-title-' + ri)),
+          createElement('p', null, ...renderInline(row.slice(1).filter(Boolean).join(' · '), 'answer-detail-' + ri))))));
       continue;
     }
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
@@ -677,6 +676,15 @@ export default function App() {
             </div>
           )}
           <div className="composer-wrap">
+            <div className="quick-picks" aria-label="Quick food requests">
+              <span>Try:</span>
+              {[
+                ['Vegetarian', 'Find vegetarian food under ₹500'],
+                ['Jain-friendly', 'Find Jain-friendly restaurants'],
+                ['Spicy', 'Suggest something spicy'],
+                ['Quick delivery', 'Find food with delivery ETA under 30 minutes']
+              ].map(([label, prompt]) => <button type="button" key={label} disabled={busy} onClick={() => void sendMessage(prompt)}>{label}</button>)}
+            </div>
             <form className="composer" onSubmit={e => { e.preventDefault(); void sendMessage(); }}>
               <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} placeholder="Ask Genie what you should eat…" rows={1} disabled={busy} />
               <button type="submit" disabled={busy || !draft.trim()} className="send-button">{busy ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={18} />}</button>
