@@ -165,6 +165,25 @@ const arbitraryAddressPreview = await request('/api/orders/preview', {
 });
 assert(arbitraryAddressPreview.status === 409, 'Order preview accepted an address that was not saved to the user account');
 
+const stalePreview = await request('/api/orders/preview', {
+  method: 'POST', headers, body: JSON.stringify({})
+});
+assert(stalePreview.status === 201 && stalePreview.body.confirmationId, 'Stale-preview test could not create an order confirmation');
+const staleCartItemId = cart.body.cart.items?.[0]?.id;
+assert(staleCartItemId, 'Stale-preview test could not identify its cart item');
+const changedCart = await request(`/api/cart/items/${encodeURIComponent(staleCartItemId)}`, {
+  method: 'PATCH', headers, body: JSON.stringify({ quantity: 2 })
+});
+assert(changedCart.status === 200, 'Cart quantity update failed during stale-confirmation test');
+const stalePlacement = await request('/api/orders', {
+  method: 'POST', headers, body: JSON.stringify({ confirmationId: stalePreview.body.confirmationId })
+});
+assert(stalePlacement.status === 409, 'Order placement accepted a confirmation after the cart changed');
+const restoredCart = await request(`/api/cart/items/${encodeURIComponent(staleCartItemId)}`, {
+  method: 'PATCH', headers, body: JSON.stringify({ quantity: 1 })
+});
+assert(restoredCart.status === 200, 'Cart quantity could not be restored after stale-confirmation test');
+
 const isolatedUser = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 5000 })
