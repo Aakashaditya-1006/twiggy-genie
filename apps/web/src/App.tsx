@@ -220,6 +220,8 @@ export default function App() {
   const [locating, setLocating] = useState(false);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [restaurants, setRestaurants] = useState<any[]>([]);
+  const [restaurantOffset, setRestaurantOffset] = useState(0);
+  const [restaurantTotal, setRestaurantTotal] = useState(0);
   const [restaurantLoading, setRestaurantLoading] = useState(false);
   const [restaurantError, setRestaurantError] = useState('');
   const [restaurantQuery, setRestaurantQuery] = useState('');
@@ -327,6 +329,7 @@ export default function App() {
 
   async function clearRestaurantFilters() {
     setRestaurantQuery('');
+    setRestaurantOffset(0);
     setCuisineFilter('');
     setRatingFilter('0');
     setPriceFilter('');
@@ -442,11 +445,11 @@ export default function App() {
     }
   }
 
-  async function loadRestaurants() {
+  async function loadRestaurants(offset = 0) {
     if (!token || !profile) return;
     setRestaurantLoading(true); setRestaurantError('');
     try {
-      const params = new URLSearchParams({ city: profile.city, limit: '50' });
+      const params = new URLSearchParams({ city: profile.city, limit: '50', offset: String(offset) });
       if (cuisineFilter) params.set('cuisine', cuisineFilter);
       if (ratingFilter !== '0') params.set('minRating', ratingFilter);
       if (priceFilter) params.set('maxPriceBand', priceFilter);
@@ -458,6 +461,8 @@ export default function App() {
       if (etaFilter) params.set('maxEtaMinutes', etaFilter);
       const result = await api(`/api/restaurants?${params.toString()}`, token);
       setRestaurants(result.restaurants ?? []);
+      setRestaurantOffset(offset);
+      setRestaurantTotal(Number(result.pagination?.total ?? result.restaurants?.length ?? 0));
     } catch (error) { setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants'); setRestaurants([]); }
     finally { setRestaurantLoading(false); }
   }
@@ -1180,10 +1185,10 @@ export default function App() {
                   <label>Distance<select value={distanceFilter} onChange={e => setDistanceFilter(e.target.value)}><option value="">Any distance</option><option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option></select></label>
                   <label>Delivery ETA<select value={etaFilter} onChange={e => setEtaFilter(e.target.value)}><option value="">Any ETA</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option><option value="120">Up to 120 min</option></select></label>
                   <label>Sort by<select value={restaurantSort} onChange={e => setRestaurantSort(e.target.value)}><option value="recommended">Recommended</option><option value="rating">Highest rated</option><option value="price">Lowest price band</option><option value="distance" disabled={profile?.lat == null || profile?.lng == null}>Nearest first</option><option value="name">Name A–Z</option></select></label>
-                  <div className="explorer-filter-actions"><button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button><button className="clear-filters-button" onClick={() => void clearRestaurantFilters()}>Clear all</button></div>
+                  <div className="explorer-filter-actions"><button className="outline-button" onClick={() => void loadRestaurants(0)}><SlidersHorizontal size={14} /> Apply filters</button><button className="clear-filters-button" onClick={() => void clearRestaurantFilters()}>Clear all</button></div>
                 </div>
                 <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
-                {restaurantError && <div className="explorer-error" role="alert"><span>{restaurantError}</span><button type="button" onClick={() => void loadRestaurants()} disabled={restaurantLoading}>Retry</button></div>}
+                {restaurantError && <div className="explorer-error" role="alert"><span>{restaurantError}</span><button type="button" onClick={() => void loadRestaurants(restaurantOffset)} disabled={restaurantLoading}>Retry</button></div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <>
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
@@ -1199,6 +1204,13 @@ export default function App() {
                     </div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>Explore menu <ArrowUp size={13} /></button>
                   </article>)}</div>
+                  {restaurantTotal > 50 && <div className="restaurant-pagination" aria-label="Restaurant result pages">
+                    <span>Showing {restaurantOffset + 1}–{Math.min(restaurantOffset + restaurants.length, restaurantTotal)} of {restaurantTotal}</span>
+                    <div>
+                      <button type="button" className="outline-button" disabled={restaurantOffset === 0 || restaurantLoading} onClick={() => void loadRestaurants(Math.max(0, restaurantOffset - 50))}>Previous</button>
+                      <button type="button" className="outline-button" disabled={restaurantOffset + 50 >= restaurantTotal || restaurantLoading} onClick={() => void loadRestaurants(restaurantOffset + 50)}>Next</button>
+                    </div>
+                  </div>}
                   </>
                 )}
                 {!restaurantLoading && !restaurantError && visibleRestaurants.length === 0 && <div className="explorer-empty"><div className="explorer-empty-icon"><Search size={20} /></div><strong>No restaurants match these filters</strong><p>Try a broader cuisine, rating or delivery range, or clear the filters to see all dataset listings.</p><button className="outline-button" onClick={() => void clearRestaurantFilters()}>Clear filters</button></div>}
