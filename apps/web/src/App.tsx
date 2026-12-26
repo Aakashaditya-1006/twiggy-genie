@@ -801,7 +801,7 @@ export default function App() {
         <div className="modal-backdrop" onClick={() => setProfileOpen(false)}>
           <div className="profile-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h3>Food preferences</h3></div><button className="icon-button" onClick={() => setProfileOpen(false)}><X size={18} /></button></div>
-            <label>City<select value={profileDraft.city} onChange={e => setProfileDraft({ ...profileDraft, city: e.target.value })}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>
+            <label>City<select value={profileDraft.city} onChange={e => { setProfileDraft({ ...profileDraft, city: e.target.value, address: '', lat: null, lng: null }); invalidateOrderPreview(); }}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>
             <label>Diet<select value={profileDraft.diet} onChange={e => setProfileDraft({ ...profileDraft, diet: e.target.value })}><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>
             <label>Allergens <input value={profileDraft.allergens.join(', ')} onChange={e => setProfileDraft({ ...profileDraft, allergens: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} placeholder="Peanut, dairy, shellfish" /></label>
             <label>Default budget (₹) <input type="number" min="1" max="100000" value={profileDraft.budget} onChange={e => setProfileDraft({ ...profileDraft, budget: Number(e.target.value) })} /></label>
