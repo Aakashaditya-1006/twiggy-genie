@@ -112,14 +112,18 @@ function scrubUntrustedDescriptions(value: any): any {
   return cleaned;
 }
 
+const objectOutputSchema = z.object({}).passthrough();
+
 function result(data: unknown) {
-  const text = JSON.stringify(scrubUntrustedDescriptions(data), null, 2);
-  return { content: [{ type: 'text' as const, text }] };
+  const structuredContent = scrubUntrustedDescriptions(data) as Record<string, unknown>;
+  const text = JSON.stringify(structuredContent, null, 2);
+  return { content: [{ type: 'text' as const, text }], structuredContent };
 }
 
 function registerTools(server: McpServer, token: string) {
   server.registerTool('search_restaurants', {
     description: 'Search restaurants using city, cuisine, rating, price, open status, vegetarian availability and distance filters. Uses the authenticated user profile city when city is omitted.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({
       city: z.string().optional(),
       cuisine: z.string().optional(),
@@ -146,6 +150,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('get_menu', {
     description: 'Get a restaurant menu. Each dish includes eligibility against the authenticated user diet and allergen profile; never recommend or add ineligible dishes.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({
       restaurantId: z.string().min(1),
       vegType: z.enum(['veg', 'egg', 'nonveg']).optional(),
@@ -170,6 +175,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('add_to_cart', {
     description: 'Add a dish to the authenticated user cart. Commerce API blocks closed restaurants, diet violations and allergens.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({
       dishId: z.string().min(1),
       quantity: z.number().int().min(1).max(20).default(1),
@@ -185,6 +191,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('view_cart', {
     description: 'View the authenticated user cart, item quantities and total.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({})
   }, async () => {
     try {
@@ -197,6 +204,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('update_cart_item', {
     description: 'Change the quantity of an existing item in the authenticated user cart.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({
       itemId: z.string().min(1),
       quantity: z.number().int().min(1).max(20),
@@ -214,6 +222,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('remove_cart_item', {
     description: 'Remove one item from the authenticated user cart.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({ itemId: z.string().min(1) })
   }, async ({ itemId }) => {
     try {
@@ -225,6 +234,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('clear_cart', {
     description: 'Remove every item from the authenticated user cart. Use only when the user asks to empty or replace the cart.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({})
   }, async () => {
     try {
@@ -236,6 +246,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('list_orders', {
     description: 'List recent orders belonging to the authenticated user.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({})
   }, async () => {
     try {
@@ -247,6 +258,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('preview_order', {
     description: 'Create a final order preview and a short-lived confirmation ID. Always call this before place_order and show the returned items, total and address to the user.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({
       deliveryAddress: z.string().min(5).max(300).optional()
     })
@@ -260,6 +272,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('place_order', {
     description: 'Place an order using a fresh confirmationId returned by preview_order. Call only after the user explicitly approves the preview. For totals above ₹2,000, this tool requests a separate user approval through MCP elicitation; it never accepts a caller-supplied approval flag.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({ confirmationId: z.string().min(10) }).strict()
   }, async ({ confirmationId }, ctx) => {
     try {
@@ -305,6 +318,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('track_order', {
     description: 'Get current status and details of an order belonging to the authenticated user.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({ orderId: z.string().min(1) })
   }, async ({ orderId }) => {
     try {
@@ -316,6 +330,7 @@ function registerTools(server: McpServer, token: string) {
 
   server.registerTool('cancel_order', {
     description: 'Cancel an order belonging to the authenticated user. Cancellation is allowed only while the order is PLACED or ACCEPTED.',
+    outputSchema: objectOutputSchema,
     inputSchema: z.object({ orderId: z.string().min(1) })
   }, async ({ orderId }) => {
     try {
