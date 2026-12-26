@@ -57,12 +57,13 @@ This is defence in depth, not a claim that a text filter detects every possible 
 For an order total above ₹2,000, the flow requires two distinct approvals:
 
 1. Genie shows the order preview and asks whether the user approves it.
-2. After the first affirmative response, Genie asks for a second explicit approval because the total exceeds the threshold.
-3. Only after the second affirmative response may the agent call `place_order` with `highValueApproval: true`.
-4. The API rejects placement if the flag is missing, the confirmation is invalid/expired/consumed, or the cart snapshot no longer matches.
+2. After the first affirmative response, Genie asks for a second separate approval because the total exceeds the threshold.
+3. The agent verifies that both affirmative messages occurred after the current preview. Its internal MCP client only fulfils the approval input request after this check.
+4. The public MCP `place_order` schema does not accept a caller-supplied `highValueApproval` Boolean. The MCP tool uses the modern `input_required` flow to collect a separate confirmation.
+5. After acceptance, the MCP server signs a short-lived proof with the server-side JWT secret. The API verifies the signature, user, confirmation ID and expiry, then records approval on that confirmation.
+6. The API rejects direct placement without the recorded approval and still checks confirmation expiry, single use, user ownership and the cart snapshot.
 
-The UI and agent coordinate the interaction, but the API is the final enforcement point. A model prompt alone cannot bypass the server check.
-
+Clients that cannot complete the required MCP input flow fail closed. The model prompt is not the approval control; the API's signed approval record is.
 ## 5. Evaluation status and observed infrastructure failure
 
 The first five-intent evaluation attempt was run on 25 December 2026 against the deployed API. It did not evaluate agent task performance because the configured Groq model quota was exhausted before the first intent could execute.
