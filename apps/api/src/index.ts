@@ -481,7 +481,7 @@ async function getActiveCart(userId: string) {
         if (!cart) {
           cart = await tx.cart.create({
             data: { userId },
-            include: { items: { include: { dish: { include: { restaurant: true } } } }
+            include: { items: { include: { dish: { include: { restaurant: true } } } } }
           });
         }
         return cart;
