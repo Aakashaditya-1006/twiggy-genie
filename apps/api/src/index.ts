@@ -150,7 +150,7 @@ app.post('/api/eval/token', rateLimit(30, 60_000), async (req, res, next) => {
   }
 });
 
-app.post('/api/auth/signup', async (req, res, next) => {
+app.post('/api/auth/signup', rateLimit(5, 15 * 60_000), async (req, res, next) => {
   try {
     const parsed = signupSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -243,6 +243,13 @@ app.patch('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
       data.allergens = [...new Set(data.allergens.map(value => value.toLowerCase()))];
     }
     if (data.diet) data.diet = data.diet as Diet;
+    const currentProfile = await getUserProfile(req.userId!);
+    if (data.city && normalizeCity(data.city) !== normalizeCity(currentProfile.city) &&
+        data.lat === undefined && data.lng === undefined) {
+      // Coordinates are city-specific; discard stale coordinates on a city-only update.
+      data.lat = null;
+      data.lng = null;
+    }
     const profile = await prisma.profile.update({
       where: { userId: req.userId! },
       data
@@ -1090,6 +1097,9 @@ function parseToolPayload(result: any): unknown {
 }
 
 function extractExplicitBudget(messages: Array<{ role: string; content: string }>) {
+  // Request-specific budget caps expire with the user turn that introduced them.
+  const latestUserMessage = [...messages].reverse().find(message => message.role === 'user');
+  if (!latestUserMessage) return undefined;
   let budget: number | undefined;
   const nonMoneyUnit = String.raw`\s*(?:minutes?|mins?|hours?|hrs?|seconds?|secs?|km|kilometers?|kilometres?|meters?|metres?|people|persons?|dishes?|items?)\b`;
   const patterns = [
@@ -1097,13 +1107,10 @@ function extractExplicitBudget(messages: Array<{ role: string; content: string }
     new RegExp(String.raw`\b(?:maximum budget|budget)\s*(?:of\s*)?(?:₹|rs\.?\s*|inr\s*)?([\d,]+)(?!${nonMoneyUnit})`, 'ig'),
     new RegExp(String.raw`\bwithin\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)(?!${nonMoneyUnit})`, 'ig')
   ];
-  for (const message of messages) {
-    if (message.role !== 'user') continue;
-    for (const pattern of patterns) {
-      for (const match of message.content.matchAll(pattern)) {
+  for (const pattern of patterns) {
+    for (const match of latestUserMessage.content.matchAll(pattern)) {
         const value = Number(match[1].replace(/,/g, ''));
-        if (Number.isFinite(value) && value > 0) budget = value;
-      }
+      if (Number.isFinite(value) && value > 0) budget = value;
     }
   }
   return budget;
