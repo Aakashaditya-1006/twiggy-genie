@@ -16,6 +16,26 @@ const prisma = new PrismaClient();
 const PORT = Number(process.env.PORT ?? 4000);
 const JWT_SECRET = process.env.JWT_SECRET;
 
+type RateBucket = { count: number; resetAt: number };
+const rateBuckets = new Map<string, RateBucket>();
+function rateLimit(maxRequests: number, windowMs: number) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const key = `${req.ip ?? 'unknown'}:${req.path}`;
+    const now = Date.now();
+    let bucket = rateBuckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      rateBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > maxRequests) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+      return res.status(429).json({ error: 'Too many requests. Try again later.' });
+    }
+    return next();
+  };
+}
+
 if (!JWT_SECRET || JWT_SECRET.length < 24) {
   throw new Error('JWT_SECRET must be set to a random value of at least 24 characters.');
 }
@@ -113,7 +133,7 @@ app.get('/health', async (_req, res) => {
   }
 });
 
-app.post('/api/eval/token', async (req, res, next) => {
+app.post('/api/eval/token', rateLimit(30, 60_000), async (req, res, next) => {
   try {
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
       ? { ...req.body, ...(typeof req.body.city === 'string' ? { city: normalizeCity(req.body.city) } : {}) }
@@ -166,7 +186,7 @@ app.post('/api/auth/signup', async (req, res, next) => {
   }
 });
 
-app.post('/api/auth/login', async (req, res, next) => {
+app.post('/api/auth/login', rateLimit(8, 15 * 60_000), async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid login details' });
@@ -450,15 +470,28 @@ async function getUserProfile(userId: string) {
 }
 
 async function getActiveCart(userId: string) {
-  let cart = await prisma.cart.findFirst({
-    where: { userId },
-    orderBy: { updatedAt: 'desc' },
-    include: { items: { include: { dish: { include: { restaurant: true } } } } }
-  });
-  if (!cart) {
-    cart = await prisma.cart.create({ data: { userId }, include: { items: { include: { dish: { include: { restaurant: true } } } } } });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await prisma.$transaction(async tx => {
+        let cart = await tx.cart.findFirst({
+          where: { userId },
+          orderBy: { updatedAt: 'desc' },
+          include: { items: { include: { dish: { include: { restaurant: true } } } } }
+        });
+        if (!cart) {
+          cart = await tx.cart.create({
+            data: { userId },
+            include: { items: { include: { dish: { include: { restaurant: true } } } }
+          });
+        }
+        return cart;
+      }, { isolationLevel: 'Serializable', timeout: 10000 });
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (!['P2034', 'P2002'].includes(code ?? '') || attempt === 2) throw error;
+    }
   }
-  return cart;
+  throw new Error('Could not safely initialize the user cart');
 }
 
 function cartSnapshot(cart: { id: string; items: Array<{ dishId: string; quantity: number; dish: { price: number; restaurantId: string } }> }) {
@@ -1012,7 +1045,7 @@ function isExplicitApproval(value: string | undefined) {
   return /^(yes|y|yeah|yep|sure|confirm|confirmed|go ahead|proceed|place the order|do it|approved)[.! ]*$/i.test(value.trim());
 }
 
-app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
+app.post('/api/chat', rateLimit(20, 60_000), authenticate, async (req: AuthRequest, res, next) => {
   const aiProvider = (process.env.AI_PROVIDER ?? (process.env.GROQ_API_KEY ? 'groq' : 'openai')).toLowerCase();
   const aiApiKey = aiProvider === 'groq' ? process.env.GROQ_API_KEY : process.env.OPENAI_API_KEY;
   if (!['groq', 'openai'].includes(aiProvider)) {
@@ -1405,7 +1438,7 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   const error = err as Error & { statusCode?: number; code?: string };
-  const status = error.statusCode ?? (error.code === 'P2002' ? 409 : 500);
+  const status = error.statusCode ?? (['P2002', 'P2034'].includes(error.code ?? '') ? 409 : 500);
   if (status >= 500) console.error(error);
   return res.status(status).json({ error: status >= 500 ? 'Internal server error' : error.message });
 });
