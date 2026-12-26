@@ -645,7 +645,14 @@ export default function App() {
             return pendingIndex === undefined ? [...current, { id: crypto.randomUUID(), name: data.name, result: data.result, status }] :
               current.map((item, i) => i === pendingIndex ? { ...item, result: data.result, status } : item);
           });
-          if (!data.isError && ['search_restaurants', 'get_menu'].includes(data.name)) {\n            const raw = data.result?.structuredContent ?? data.result;\n            const structured = raw && typeof raw === 'object' ? raw : null;\n            if (structured && (data.name === 'search_restaurants' ? Array.isArray((structured as any).restaurants) : Array.isArray((structured as any).dishes))) {\n              const entry = { name: data.name, result: structured, userMessageCountAtCall: messagesRef.current.filter(m => m.role === 'user').length };\n              setToolHistory(current => { const next = [...current.filter(item => item.name !== data.name), entry]; toolHistoryRef.current = next; return next; });\n            }\n          }\n          if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
+          if (!data.isError && ['search_restaurants', 'get_menu'].includes(data.name)) {
+            const raw = data.result?.structuredContent ?? data.result;
+            const structured = raw && typeof raw === 'object' ? raw : null;
+            if (structured && (data.name === 'search_restaurants' ? Array.isArray((structured as any).restaurants) : Array.isArray((structured as any).dishes))) {
+              const entry = { name: data.name, result: structured, userMessageCountAtCall: messagesRef.current.filter(m => m.role === 'user').length };
+              setToolHistory(current => { const next = [...current.filter(item => item.name !== data.name), entry]; toolHistoryRef.current = next; return next; });
+            }
+          }\n          if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
             setToolHistory([]);
             toolHistoryRef.current = [];
           }
