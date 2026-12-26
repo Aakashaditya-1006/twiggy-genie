@@ -100,6 +100,11 @@ assert(added.status === 201, `D0001 add to cart failed: ${JSON.stringify(added.b
 const cart = await request('/api/cart', { headers });
 assert(cart.status === 200 && cart.body.cart.total > 0, 'Cart view failed');
 
+const arbitraryAddressPreview = await request('/api/orders/preview', {
+  method: 'POST', headers, body: JSON.stringify({ deliveryAddress: '221B Baker Street, London' })
+});
+assert(arbitraryAddressPreview.status === 409, 'Order preview accepted an address that was not saved to the user account');
+
 const preview = await request('/api/orders/preview', {
   method: 'POST', headers, body: JSON.stringify({})
 });
