@@ -223,3 +223,12 @@ html{scroll-behavior:smooth}body{background:var(--bg);color:#20251e}button{trans
 .restaurant-card>.restaurant-menu-button{width:calc(100% - 28px)}
 .menu-card-bottom{margin-top:14px}
 @media(max-width:720px){.food-card-image{height:126px}}
+
+
+/* Contextual assistant actions */
+.assistant-followups{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 2px;padding-left:2px;animation:rise-in .25s ease both}
+.assistant-followups>span{font:9px 'DM Mono',monospace;letter-spacing:.8px;text-transform:uppercase;color:#92978b;margin-right:2px}
+.assistant-followups button{display:inline-flex;align-items:center;gap:6px;border:1px solid #dfe5d2;background:#f8faF2;color:#536a32;border-radius:999px;padding:7px 10px;font-size:10px;line-height:1.2;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.assistant-followups button:hover{background:#edf5d7;border-color:#c6d99a;transform:translateY(-1px)}
+.assistant-followups button svg{transform:rotate(45deg);opacity:.75}
+@media(max-width:720px){.assistant-followups{gap:6px}.assistant-followups button{white-space:normal;text-align:left;max-width:100%;padding:7px 9px}}
