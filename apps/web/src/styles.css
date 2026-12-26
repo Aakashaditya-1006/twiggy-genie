@@ -241,3 +241,16 @@ html{scroll-behavior:smooth}body{background:var(--bg);color:#20251e}button{trans
 .food-image-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#82906b;background:linear-gradient(135deg,#f4f6ee,#e9eddf);font-size:10px;letter-spacing:.04em}
 .food-image-placeholder svg{opacity:.65}
 @media(max-width:720px){.food-image-frame{height:126px}}
+
+
+/* Release 2 — restaurant discovery controls */
+.explorer-filter-actions{display:flex;align-items:center;gap:8px;align-self:end}
+.clear-filters-button{border:1px solid #e3e7dc;background:#fff;color:#6e7765;border-radius:9px;padding:10px 12px;font-size:11px;white-space:nowrap}
+.clear-filters-button:hover{background:#f5f7ef;border-color:#cbd8b3}
+.explorer-results-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 0 12px;color:#858c7e;font-size:11px}
+.explorer-results-bar strong{color:#39452d;font-size:13px}
+.explorer-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:42px 18px}
+.explorer-empty>strong{color:#3d4733;font-size:14px}
+.explorer-empty>p{max-width:340px;margin:0 0 6px;color:#858c7e;font-size:11px;line-height:1.6}
+.explorer-empty-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#eff4e3;color:#728a40}
+@media(max-width:720px){.explorer-filter-actions{grid-column:1/-1}.explorer-results-bar{align-items:flex-start;flex-direction:column;gap:4px}}

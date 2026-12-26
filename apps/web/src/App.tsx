@@ -219,6 +219,7 @@ export default function App() {
   const [priceFilter, setPriceFilter] = useState('');
   const [distanceFilter, setDistanceFilter] = useState('');
   const [etaFilter, setEtaFilter] = useState('');
+  const [restaurantSort, setRestaurantSort] = useState('recommended');
   const [selectedRestaurant, setSelectedRestaurant] = useState<any | null>(null);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [menuLoading, setMenuLoading] = useState(false);
@@ -271,6 +272,42 @@ export default function App() {
       setToken('');
     });
   }, [token, refreshData]);
+
+  const visibleRestaurants = useMemo(() => {
+    const query = restaurantQuery.trim().toLowerCase();
+    const filtered = restaurants.filter(restaurant =>
+      !query || `${restaurant.name} ${restaurant.cuisine} ${restaurant.description ?? ''}`.toLowerCase().includes(query)
+    );
+    return filtered.sort((a, b) => {
+      if (restaurantSort === 'rating') return Number(b.rating ?? 0) - Number(a.rating ?? 0);
+      if (restaurantSort === 'price') return Number(a.priceBand ?? 99) - Number(b.priceBand ?? 99);
+      if (restaurantSort === 'distance') return Number(a.distanceKm ?? 9999) - Number(b.distanceKm ?? 9999);
+      if (restaurantSort === 'name') return String(a.name).localeCompare(String(b.name));
+      return Number(b.rating ?? 0) - Number(a.rating ?? 0);
+    });
+  }, [restaurants, restaurantQuery, restaurantSort]);
+
+  async function clearRestaurantFilters() {
+    setRestaurantQuery('');
+    setCuisineFilter('');
+    setRatingFilter('0');
+    setPriceFilter('');
+    setDistanceFilter('');
+    setEtaFilter('');
+    setRestaurantSort('recommended');
+    if (!token || !profile) return;
+    setRestaurantLoading(true);
+    setRestaurantError('');
+    try {
+      const result = await api(`/api/restaurants?${new URLSearchParams({ city: profile.city, limit: '50' }).toString()}`, token);
+      setRestaurants(result.restaurants ?? []);
+    } catch (error) {
+      setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants');
+      setRestaurants([]);
+    } finally {
+      setRestaurantLoading(false);
+    }
+  }
 
   const latestPreview = useMemo(() => {
     return [...toolHistory].reverse().find(item => item.name === 'preview_order' && item.result?.confirmationId)?.result ?? null;
@@ -885,19 +922,23 @@ export default function App() {
                   <label>Price band<select value={priceFilter} onChange={e => setPriceFilter(e.target.value)}><option value="">Any band</option><option value="1">Band 1 · Lowest</option><option value="2">Band 2</option><option value="3">Band 3</option><option value="4">Band 4 · Highest</option></select></label>
                   <label>Distance<select value={distanceFilter} onChange={e => setDistanceFilter(e.target.value)}><option value="">Any distance</option><option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option></select></label>
                   <label>Delivery ETA<select value={etaFilter} onChange={e => setEtaFilter(e.target.value)}><option value="">Any ETA</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option><option value="120">Up to 120 min</option></select></label>
-                  <button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button>
+                  <label>Sort by<select value={restaurantSort} onChange={e => setRestaurantSort(e.target.value)}><option value="recommended">Recommended</option><option value="rating">Highest rated</option><option value="price">Lowest price band</option><option value="distance" disabled={profile?.lat == null || profile?.lng == null}>Nearest first</option><option value="name">Name A–Z</option></select></label>
+                  <div className="explorer-filter-actions"><button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button><button className="clear-filters-button" onClick={() => void clearRestaurantFilters()}>Clear all</button></div>
                 </div>
                 <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
                 {restaurantError && <div className="explorer-error">{restaurantError}</div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
-                  <div className="restaurant-grid">{restaurants.filter(r => `${r.name} ${r.cuisine}`.toLowerCase().includes(restaurantQuery.toLowerCase())).map(restaurant => <article className="restaurant-card" key={restaurant.id}>
+                  <>
+                  <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
+                  <div className="restaurant-grid">{visibleRestaurants.map(restaurant => <article className="restaurant-card" key={restaurant.id}>
                     <FoodImage value={restaurant.cuisine} kind="cuisine" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
                     <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
                   </article>)}</div>
+                  </>
                 )}
-                {!restaurantLoading && !restaurantError && restaurants.length === 0 && <div className="explorer-empty">No matching restaurants were found in this dataset for the selected filters.</div>}
+                {!restaurantLoading && !restaurantError && visibleRestaurants.length === 0 && <div className="explorer-empty"><div className="explorer-empty-icon"><Search size={20} /></div><strong>No restaurants match these filters</strong><p>Try a broader cuisine, rating or delivery range, or clear the filters to see all dataset listings.</p><button className="outline-button" onClick={() => void clearRestaurantFilters()}>Clear filters</button></div>}
               </div>
             )}
             <div className="explorer-footer"><span>{selectedRestaurant ? `${menuItems.length} menu items loaded` : `${restaurants.length} restaurants loaded`}</span><span>Diet: {profile?.diet} · Allergens: {profile?.allergens?.length ? profile.allergens.join(', ') : 'none listed'}</span></div>
