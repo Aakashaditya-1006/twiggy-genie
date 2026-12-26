@@ -706,35 +706,47 @@ export default function App() {
 
   if (!token) {
     return (
-      <div className="auth-shell">
-        <div className="auth-panel">
-          <div className="brand-mark"><span className="brand-icon"><ChefHat size={21} /></span><span>Twiggy<span className="brand-light">Genie</span></span></div>
-          <div className="auth-copy">
-            <div className="eyebrow"><Sparkles size={13} /> FOOD, WITH INTELLIGENCE</div>
-            <h1>Good food.<br /><em>Less guesswork.</em></h1>
-            <p>Your food assistant checks menus against your diet, allergens and budget before anything reaches your cart.</p>
-          </div>
-          <div className="auth-card">
-            <div className="auth-tabs">
-              <button className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Sign in</button>
-              <button className={authMode === 'signup' ? 'active' : ''} onClick={() => setAuthMode('signup')}>Create account</button>
+      <div className="auth-shell auth-editorial">
+        <main className="auth-layout">
+          <section className="auth-showcase">
+            <header className="auth-brandline">
+              <div className="brand-mark"><span className="brand-icon"><ChefHat size={21} /></span><span>Twiggy<span className="brand-light">Genie</span></span></div>
+              <span className="auth-brand-kicker">FOOD, WITH INTELLIGENCE</span>
+            </header>
+            <div className="auth-showcase-copy">
+              <div className="eyebrow"><Sparkles size={13} /> YOUR CRAVINGS, CONSIDERED</div>
+              <h1>Don't eat light.<br />Eat <em>brilliantly.</em></h1>
+              <p>Find food that fits your taste, your budget and the way you want to eat. One thoughtful order at a time.</p>
             </div>
-            {authMode === 'signup' && <label>Full name<input value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })} placeholder="Your name" /></label>}
-            <label>Email address<input type="email" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })} placeholder="you@example.com" /></label>
-            <label>Password<input type="password" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} placeholder="At least 10 characters" /></label>
-            {authMode === 'signup' && <label>City<select value={authForm.city} onChange={e => setAuthForm({ ...authForm, city: e.target.value })}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>}
-            {authError && <div className="inline-error">{authError}</div>}
-            <button className="primary-button full" onClick={authenticate}>{authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowUp size={16} /></button>
-          </div>
-          <div className="auth-foot"><ShieldCheck size={14} /> Your profile and orders are scoped to your account.</div>
-        </div>
-        <div className="auth-visual">
-          <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-          <div className="visual-center"><Utensils size={44} strokeWidth={1.2} /><span>Eat well.<br />Choose clearly.</span></div>
-          <div className="floating-note note-a"><span className="note-dot green" /> Diet-aware recommendations</div>
-          <div className="floating-note note-b"><span className="note-dot amber" /> Explicit order confirmation</div>
-          <div className="visual-caption">A better way to decide<br />what goes on your plate.</div>
-        </div>
+            <div className="auth-hero-photo">
+              <img src="/assets/twiggy-auth-burger.webp" alt="Juicy cheeseburger with melted cheese" />
+              <span className="auth-photo-sticker">CRAVINGS<br />HANDLED.</span>
+              <span className="auth-photo-index">01 / FRESHLY PICKED</span>
+            </div>
+            <footer className="auth-showcase-footer"><span>DISCOVER. DECIDE. ORDER.</span><span>MADE FOR GOOD TASTE ↗</span></footer>
+          </section>
+          <section className="auth-panel">
+            <div className="auth-card-heading">
+              <span className="eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : 'LET’S GET YOU STARTED'}</span>
+              <h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2>
+              <p>{authMode === 'login' ? 'Sign in and pick up where your appetite left off.' : 'Create your account to make every order feel personal.'}</p>
+            </div>
+            <div className="auth-card">
+              <div className="auth-tabs">
+                <button className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Sign in</button>
+                <button className={authMode === 'signup' ? 'active' : ''} onClick={() => setAuthMode('signup')}>Create account</button>
+              </div>
+              {authMode === 'signup' && <label>Full name<input value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })} placeholder="Your name" /></label>}
+              <label>Email address<input type="email" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })} placeholder="you@example.com" /></label>
+              <label>Password<input type="password" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} placeholder="At least 10 characters" /></label>
+              {authMode === 'signup' && <label>City<select value={authForm.city} onChange={e => setAuthForm({ ...authForm, city: e.target.value })}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>}
+              {authError && <div className="inline-error">{authError}</div>}
+              <button className="primary-button full" onClick={authenticate}>{authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowUp size={16} /></button>
+            </div>
+            <div className="auth-foot"><ShieldCheck size={14} /> Your profile and orders are scoped to your account.</div>
+            <div className="auth-panel-bottom"><span>GOOD FOOD STARTS HERE.</span><span>TWIGGY GENIE © 2026</span></div>
+          </section>
+        </main>
       </div>
     );
   }
