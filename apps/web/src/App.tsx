@@ -1,7 +1,7 @@
 import { createElement, Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUp, Check, ChefHat, CircleHelp, Clock3, CreditCard, Heart, LoaderCircle,
-  LogOut, MapPin, MessageSquare, Minus, Plus, ShieldCheck, ShoppingBag,
+  LogOut, MapPin, MessageSquare, Minus, Plus, ShieldCheck, ShieldAlert, ShoppingBag,
   Sparkles, Utensils, X, Search, SlidersHorizontal, Star, ChevronLeft, RefreshCw
 } from 'lucide-react';
 
@@ -924,14 +924,20 @@ export default function App() {
             <div className="side-content">
               {cart?.items?.length ? (
                 <>
-                  <div className="cart-restaurant"><span className="restaurant-symbol"><Utensils size={16} /></span><div><strong>{cart.items[0]?.dish?.restaurant?.name ?? 'Selected restaurant'}</strong><small>{cart.items.length} menu item{cart.items.length === 1 ? '' : 's'}</small></div></div>
+                  <div className="checkout-progress"><span className="checkout-step active"><i>1</i> CART</span><span className="checkout-progress-line"/><span className="checkout-step"><i>2</i> REVIEW</span><span className="checkout-progress-line"/><span className="checkout-step"><i>3</i> CONFIRM</span></div>
+                  <div className="cart-restaurant"><span className="restaurant-symbol"><Utensils size={16} /></span><div><strong>{cart.items[0]?.dish?.restaurant?.name ?? 'Selected restaurant'}</strong><small>{cart.itemCount} item{cart.itemCount === 1 ? '' : 's'} · {cart.items.length} dish type{cart.items.length === 1 ? '' : 's'}</small></div><span className="cart-saved-indicator"><Check size={12}/> SAVED</span></div>
                   <div className="cart-items">
-                    {cart.items.map(item => <div className="cart-item" key={item.id}><div className="cart-item-info"><strong>{item.dish?.name}</strong><small>₹{item.dish?.price} each</small></div><div className="quantity"><button aria-label="Decrease quantity" disabled={item.quantity <= 1} onClick={() => void changeCartQuantity(item.id, item.quantity - 1)}><Minus size={12} /></button><span>{item.quantity}</span><button aria-label="Increase quantity" disabled={item.quantity >= 20} onClick={() => void changeCartQuantity(item.id, item.quantity + 1)}><Plus size={12} /></button></div><strong className="line-price">₹{item.quantity * item.dish?.price}</strong><button className="cart-remove" aria-label="Remove item" onClick={() => void changeCartQuantity(item.id, 0)}><X size={13} /></button></div>)}
+                    {cart.items.map(item => <div className="cart-item cart-item-premium" key={item.id}>
+                      <div className="cart-item-info"><strong>{item.dish?.name}</strong><small>₹{item.dish?.price} per item</small></div>
+                      <div className="quantity"><button aria-label={`Decrease ${item.dish?.name} quantity`} disabled={item.quantity <= 1} onClick={() => void changeCartQuantity(item.id, item.quantity - 1)}><Minus size={12}/></button><span>{item.quantity}</span><button aria-label={`Increase ${item.dish?.name} quantity`} disabled={item.quantity >= 20} onClick={() => void changeCartQuantity(item.id, item.quantity + 1)}><Plus size={12}/></button></div>
+                      <strong className="line-price">₹{item.quantity * item.dish?.price}</strong><button className="cart-remove" aria-label={`Remove ${item.dish?.name}`} onClick={() => void changeCartQuantity(item.id, 0)}><X size={13}/></button>
+                    </div>)}
                   </div>
-                  <div className="cart-total"><span>Subtotal</span><strong>₹{cart.total}</strong></div>
-                  <button className="cart-clear" onClick={() => void clearCart()}>Clear cart</button>
-                  <div className="cart-note"><ShieldCheck size={14} /> Eligibility checks passed for current cart items.</div>
-                  <button className="outline-button" onClick={() => sendMessage('Please review my cart and prepare an order preview. Do not place the order yet.')}>Review order <ArrowUp size={14} /></button>
+                  <div className="cart-delivery-destination"><MapPin size={15}/><div><small>DELIVERING TO</small><strong>{profile?.address || savedAddresses.find((address: any) => address.isDefault)?.addressLine || 'Default address not set'}</strong><span>{profile?.city || savedAddresses.find((address: any) => address.isDefault)?.city || 'Choose a delivery city'}</span></div><button onClick={() => { setProfileDraft(profile); setProfileOpen(true); }}>Change</button></div>
+                  <div className="cart-price-breakdown"><div><span>Items ({cart.itemCount})</span><strong>₹{cart.total}</strong></div><div><span>Delivery fee</span><strong>Calculated at order preview</strong></div><div className="cart-grand-total"><span>Subtotal</span><strong>₹{cart.total}</strong></div></div>
+                  <div className="cart-note"><ShieldCheck size={14}/> Items are checked against your saved diet and allergen preferences. Cart changes invalidate previous order previews.</div>
+                  <button className="checkout-preview-button" onClick={() => { setActiveView('genie'); void sendMessage('Please validate my current cart, verify the delivery address and prepare a fresh order preview. Do not place the order yet.'); }}><span><strong>Review order</strong><small>Check totals, address and order conditions</small></span><span>Continue <ArrowUp size={15}/></span></button>
+                  <button className="cart-clear cart-clear-premium" onClick={() => void clearCart()}>Clear cart</button>
                 </>
               ) : <div className="empty-state"><div><ShoppingBag size={24} /></div><strong>Your cart is empty</strong><p>Ask Genie to find a dish that matches your preferences.</p></div>}
             </div>
@@ -1002,9 +1008,9 @@ export default function App() {
                 {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
                   <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
                     <FoodImage value={dish.name} /><div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
-                    <h3>{dish.name}</h3><p>{dish.jainFriendly ? 'Jain-friendly · ' : ''}Spice {dish.spiceLevel}/5 · {dish.prepMinutes} min</p>
-                    {dish.allergens?.length > 0 && <small>Contains: {dish.allergens.join(', ')}</small>}
-                    <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
+                    <div className="result-dish-copy"><h3>{dish.name}</h3><div className="result-dish-facts"><span>{dish.jainFriendly ? 'JAIN FRIENDLY' : dish.vegType === 'veg' ? 'VEGETARIAN' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><span>Spice {dish.spiceLevel}/5</span><span>{dish.prepMinutes} min</span></div>
+                    {dish.allergens?.length > 0 && <small className="result-allergen-note"><ShieldAlert size={12}/> Contains: {dish.allergens.join(', ')}</small>}</div>
+                    <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add to cart</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
                   </article>)}</div>
                 ) : <div className="explorer-empty">No menu items match these filters. Adjust the filters and try again.</div>}
               </div>
@@ -1027,9 +1033,15 @@ export default function App() {
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
                   <div className="restaurant-grid">{visibleRestaurants.map(restaurant => <article className="restaurant-card" key={restaurant.id}>
                     <FoodImage value={restaurant.cuisine} kind="cuisine" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
-                    <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
-                    <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
-                    <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
+                    <div className="result-card-copy">
+                      <div className="result-card-title-row"><h3>{restaurant.name}</h3><span className="result-price-band">Band {restaurant.priceBand}</span></div>
+                      <p>{restaurant.cuisine}{restaurant.city ? ` · ${restaurant.city}` : ''}</p>
+                      <div className="result-card-facts">
+                        <span className={restaurant.isOpen ? 'result-status listed-open' : 'result-status listed-closed'}><i />{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>
+                        {restaurant.distanceKm != null && <span><MapPin size={12}/>{Number(restaurant.distanceKm).toFixed(1)} km</span>}
+                      </div>
+                    </div>
+                    <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>Explore menu <ArrowUp size={13} /></button>
                   </article>)}</div>
                   </>
                 )}
