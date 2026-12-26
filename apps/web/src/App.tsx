@@ -32,15 +32,15 @@ async function api(path: string, token: string, init: RequestInit = {}) {
 type FoodImageKind = 'dish' | 'cuisine';
 
 const FOOD_IMAGES: Array<{ match: RegExp; src: string; label: string }> = [
-  { match: /masala dosa|mysore masala dosa|rava dosa|ghee roast dosa|plain dosa|\bdosa\b/i, src: 'https://jaiindiankitchen.com/media/products/masala-dosa-jai-indian-kitchen.jpeg', label: 'Masala dosa with chutneys' },
+  { match: /masala dosa|mysore masala dosa|rava dosa|ghee roast dosa|plain dosa|\bdosa\b/i, src: 'https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=900&q=85', label: 'Masala dosa with chutneys' },
   { match: /\bidli\b|thatte idli/i, src: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85', label: 'South Indian idli' },
   { match: /medu vada|\bvada\b|\bvadai\b/i, src: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=85', label: 'Indian vada' },
-  { match: /chicken biryani|mutton biryani|hyderabadi biryani|dum biryani|\bbiryani\b/i, src: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto/FOOD_CATALOG/IMAGES/CMS/2026/1/8/748ae481-646f-45b4-808e-f5deef169b68_663e29f7-23e3-4231-8e9a-dff625040745.jpg', label: 'Biryani' },
-  { match: /paneer butter masala|paneer makhani|butter paneer/i, src: 'https://d1w7312wesee68.cloudfront.net/L9vCLBiDVXZWRcwPXoGzuTR8EAsH0ORgo172RvYXKls/ext%3Awebp/quality%3A85/plain/s3%3A/toast-sites-resources-prod/restaurantImages/81effb64-3a98-4eee-ba10-f3b20ff68c45/ChatGPTImageJun23202603_14_42PM.png', label: 'Paneer butter masala' },
+  { match: /chicken biryani|mutton biryani|hyderabadi biryani|dum biryani|\bbiryani\b/i, src: 'https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=900&q=85', label: 'Biryani' },
+  { match: /paneer butter masala|paneer makhani|butter paneer/i, src: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=85', label: 'Paneer butter masala' },
   { match: /shahi paneer|kadai paneer|palak paneer|paneer tikka|\bpaneer\b/i, src: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=85', label: 'Paneer curry' },
   { match: /butter chicken|chicken tikka masala|chicken curry|\bchicken masala\b/i, src: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85', label: 'Chicken curry' },
-  { match: /gulab jamun|jamun/i, src: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_400/oyusmirujwwiwtw9fu0m', label: 'Gulab jamun' },
-  { match: /margherita pizza|pizza|calzone/i, src: 'https://www.cokespizza.com/assets/images/margherita-full.webp', label: 'Pizza' },
+  { match: /gulab jamun|jamun/i, src: 'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?auto=format&fit=crop&w=900&q=85', label: 'Gulab jamun' },
+  { match: /margherita pizza|pizza|calzone/i, src: 'https://images.unsplash.com/photo-1581873372796-635b67ca2008?auto=format&fit=crop&w=900&q=85', label: 'Pizza' },
   { match: /burger|cheeseburger|hamburger/i, src: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85', label: 'Burger' },
   { match: /pasta|spaghetti|lasagna|alfredo/i, src: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85', label: 'Pasta' },
   { match: /hakka noodles|noodles|chow mein|manchurian/i, src: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=85', label: 'Noodles' },
@@ -51,10 +51,10 @@ const FOOD_IMAGES: Array<{ match: RegExp; src: string; label: string }> = [
 ];
 
 const CUISINE_IMAGES: Array<{ match: RegExp; src: string; label: string }> = [
-  { match: /south indian|tamil|kerala|andhra|udupi/i, src: 'https://jaiindiankitchen.com/media/products/masala-dosa-jai-indian-kitchen.jpeg', label: 'South Indian cuisine' },
+  { match: /south indian|tamil|kerala|andhra|udupi/i, src: 'https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=900&q=85', label: 'South Indian cuisine' },
   { match: /north indian|punjabi|mughlai|indian/i, src: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=85', label: 'North Indian cuisine' },
-  { match: /biryani|hyderabadi/i, src: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto/FOOD_CATALOG/IMAGES/CMS/2026/1/8/748ae481-646f-45b4-808e-f5deef169b68_663e29f7-23e3-4231-8e9a-dff625040745.jpg', label: 'Biryani' },
-  { match: /italian|pizza/i, src: 'https://www.cokespizza.com/assets/images/margherita-full.webp', label: 'Italian cuisine' },
+  { match: /biryani|hyderabadi/i, src: 'https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=900&q=85', label: 'Biryani' },
+  { match: /italian|pizza/i, src: 'https://images.unsplash.com/photo-1581873372796-635b67ca2008?auto=format&fit=crop&w=900&q=85', label: 'Italian cuisine' },
   { match: /burger|american|fast food/i, src: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85', label: 'Fast food' },
   { match: /chinese|asian|thai|japanese|noodle/i, src: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=85', label: 'Asian cuisine' },
   { match: /dessert|bakery|sweet|ice cream/i, src: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=900&q=85', label: 'Desserts and bakery' },
