@@ -428,3 +428,56 @@ body,button,input,select,textarea{font-family:var(--tg-body)}
  .home-intro,.home-intro h1,.home-intro p,.home-search,.home-category,.home-section-head,.home-category-grid .home-category,.auth-copy h1,.auth-card,.auth-visual *{animation:none!important}
  .home-intro:after,.home-category img,.home-restaurant-card,.menu-card,.restaurant-card,.primary-button{transition:none!important}
 }
+
+
+/* Editorial food direction — full visual system override */
+:root{--tg-cream:#f6efe4;--tg-yellow:#efb84b;--tg-red:#8f1825;--tg-display:'Anton','Impact',sans-serif;--tg-mono:'DM Mono',monospace}
+body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
+.topbar{height:76px!important;padding-inline:clamp(18px,4vw,64px)!important;background:#f5eee4f2!important;border-bottom:1px solid #d9cbbb!important;backdrop-filter:blur(18px)}
+.brand-mark{font-size:23px!important;letter-spacing:-1.1px;color:#231c19!important}
+.brand-icon{background:#941b28!important;color:#f7e8d0!important;border:0!important;border-radius:50%!important}
+.brand-light{color:#9a1d2b!important}
+.topbar-center{font:10px var(--tg-mono)!important;letter-spacing:1.5px;color:#8c7d6d!important}
+.status-dot{background:#c14a2b!important;box-shadow:0 0 0 4px #c14a2b20!important}
+.explore-trigger{background:#921b29!important;border:0!important;color:#fff1d9!important;border-radius:999px!important;padding:12px 18px!important;font-weight:700}
+.profile-chip{background:transparent!important;border:1px solid #cdbda9!important;color:#352b25!important;border-radius:999px!important}
+.avatar{background:#e8d9c5!important;color:#8e1b29!important}
+.home-screen{max-width:1600px!important;padding:clamp(16px,3vw,46px) clamp(14px,4vw,64px) 76px!important}
+.home-intro{min-height:min(690px,68vw)!important;max-height:760px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;padding:clamp(28px,5.5vw,90px)!important;border:0!important;border-radius:3px!important;background:#831725!important;color:#f8ead4!important;box-shadow:0 28px 70px #4b11151c!important}
+.home-intro:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#66111deF 0%,#66111dca 38%,#66111d40 68%,#66111d08 100%)!important}
+.home-intro:after{right:0!important;top:0!important;width:68%!important;height:100%!important;clip-path:none!important;opacity:1!important;background:linear-gradient(90deg,#66111d 0%,#66111d55 24%,#66111d00 60%),url('https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1800&q=92') center 52%/cover no-repeat!important;animation:tg-food-drift 22s ease-in-out infinite alternate!important}
+.home-kicker{color:#f3c26c!important;font:10px var(--tg-mono)!important;letter-spacing:2px!important}
+.home-intro h1{max-width:850px!important;margin:clamp(42px,6vw,90px) 0 20px!important;font:400 clamp(74px,11.2vw,168px)/.78 var(--tg-display)!important;letter-spacing:-2px!important;color:#fff0d8!important;text-transform:uppercase!important}
+.home-intro h1 em{color:#f5b84d!important;text-shadow:5px 5px 0 #4c0b13!important}
+.home-intro p{max-width:390px!important;color:#f3ddc2!important;font-size:clamp(13px,1.2vw,16px)!important;line-height:1.65!important}
+.home-search{width:min(430px,100%)!important;min-height:58px!important;border:1px solid #f1d5a5!important;border-radius:2px!important;background:#f6eee1!important;color:#3a2922!important;box-shadow:0 12px 30px #330a101f!important}
+.home-search svg:last-child{background:#921b29!important;color:#fff1d9!important;border-radius:50%!important;padding:8px!important;width:34px!important;height:34px!important}
+.home-section-head{margin:clamp(44px,6vw,82px) 0 20px!important}
+.home-section-head>div>span{font:10px var(--tg-mono)!important;letter-spacing:1.7px!important;color:#9b2630!important}
+.home-section-head h2{font:400 clamp(38px,5vw,68px)/.95 var(--tg-display)!important;letter-spacing:-.5px!important;color:#291d19!important}
+.home-section-head>button{color:#8f1b28!important;border-bottom:1px solid #8f1b28!important;padding:0 0 5px!important}
+.home-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+.home-category{min-height:clamp(210px,24vw,350px)!important;border-radius:2px!important;background:#251b18!important}
+.home-category:after{background:linear-gradient(0deg,#1b100ee8 0%,#1b100e00 72%)!important}
+.home-category img{filter:saturate(1.1) contrast(1.04)!important}
+.home-category span{font:400 clamp(22px,2.5vw,38px) var(--tg-display)!important;text-transform:uppercase!important;letter-spacing:.2px!important}
+.home-category svg{background:#f0b84d!important;color:#711522!important}
+.home-restaurant-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+.home-restaurant-card{border:0!important;border-radius:2px!important;background:#fffaf1!important;box-shadow:0 12px 34px #39251b0b!important}
+.home-restaurant-card .food-image-frame{height:clamp(150px,16vw,240px)!important}
+.home-restaurant-info{padding:4px 15px!important}
+.home-restaurant-info strong{font-size:16px!important;color:#2b211d!important}
+.home-restaurant-info span{color:#857568!important}
+.home-restaurant-card>button{border-radius:0!important;background:#8f1b28!important;color:#f8e8d1!important}
+.home-safety{color:#817264!important}
+.auth-shell{background:#f5eee4!important}
+.auth-panel{background:#f5eee4!important}
+.auth-copy h1{font:400 clamp(54px,7vw,92px)/.86 var(--tg-display)!important;text-transform:uppercase!important;color:#2a201c!important}
+.auth-copy h1 em{color:#9a1d2b!important}
+.auth-card{border:1px solid #e2d3c1!important;border-radius:2px!important;box-shadow:0 24px 70px #4b25100d!important}
+.auth-tabs button.active{background:#921b29!important;color:#fff0d8!important}
+.primary-button{background:#921b29!important;color:#fff0d8!important;border-radius:2px!important}
+.auth-visual{background-image:linear-gradient(90deg,#65111d30,#65111d10),url('https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=1800&q=90')!important}
+@media(max-width:900px){.home-category-grid,.home-restaurant-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.home-intro{min-height:590px!important}.home-intro:after{width:100%!important;opacity:.75!important;background-position:center!important}.home-intro:before{background:linear-gradient(180deg,#66111deF 0%,#66111db0 45%,#66111d15 100%)!important}.home-intro h1{font-size:clamp(68px,14vw,116px)!important}}
+@media(max-width:520px){.topbar{height:64px!important;padding-inline:12px!important}.topbar-center{display:none!important}.brand-mark{font-size:20px!important}.home-screen{padding:12px 12px 42px!important}.home-intro{min-height:590px!important;padding:24px 18px!important}.home-intro h1{font-size:clamp(65px,17vw,92px)!important;margin-top:30px!important}.home-intro p{max-width:95%!important}.home-category{min-height:190px!important}.home-category span{font-size:25px!important}.home-section-head{margin-top:40px!important}.home-section-head h2{font-size:39px!important}.home-restaurant-grid{gap:9px!important}.home-restaurant-card .food-image-frame{height:130px!important}}
+@media(prefers-reduced-motion:reduce){.home-intro:after{animation:none!important}}
