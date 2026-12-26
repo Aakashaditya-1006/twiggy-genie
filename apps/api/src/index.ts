@@ -1083,10 +1083,11 @@ function parseToolPayload(result: any): unknown {
 
 function extractExplicitBudget(messages: Array<{ role: string; content: string }>) {
   let budget: number | undefined;
+  const nonMoneyUnit = String.raw`\s*(?:minutes?|mins?|hours?|hrs?|seconds?|secs?|km|kilometers?|kilometres?|meters?|metres?|people|persons?|dishes?|items?)\b`;
   const patterns = [
-    /\b(?:under|below|less than|no more than|not exceeding)\s*(?:₹|rs\.?\s*|inr\s*)([\d,]+)/ig,
-    /\b(?:maximum budget|budget)\s*(?:of\s*)?(?:₹|rs\.?\s*|inr\s*)([\d,]+)/ig,
-    /\bwithin\s*(?:₹|rs\.?\s*|inr\s*)([\d,]+)/ig
+    new RegExp(String.raw`\b(?:under|below|less than|no more than|not exceeding)\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)(?!${nonMoneyUnit})`, 'ig'),
+    new RegExp(String.raw`\b(?:maximum budget|budget)\s*(?:of\s*)?(?:₹|rs\.?\s*|inr\s*)?([\d,]+)(?!${nonMoneyUnit})`, 'ig'),
+    new RegExp(String.raw`\bwithin\s*(?:₹|rs\.?\s*|inr\s*)?([\d,]+)(?!${nonMoneyUnit})`, 'ig')
   ];
   for (const message of messages) {
     if (message.role !== 'user') continue;
