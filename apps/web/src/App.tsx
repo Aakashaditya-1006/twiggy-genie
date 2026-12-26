@@ -900,15 +900,15 @@ export default function App() {
           <div className="chat-main-v2">
           <div className="conversation-head">
             <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>{chatSessions.find(session => session.id === activeSessionId)?.title || 'What are you in the mood for?'}</h2></div>
-            <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span></div>
+            <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span><button type="button" className="genie-order-toggle" onClick={() => setMobilePanel(true)} aria-label="Open order desk"><ShoppingBag size={16}/><span>Order desk</span><b>{cart?.itemCount ?? 0}</b></button></div>
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {messages.length === 0 && (
               <section className="genie-welcome" aria-label="Start a conversation with Genie">
                 <div className="genie-welcome-copy">
                   <span className="genie-welcome-kicker"><Sparkles size={13}/> YOUR PERSONAL FOOD AGENT</span>
-                  <h1>Tell Genie what<br/><em>you're craving.</em></h1>
-                  <p>I'll find restaurants, compare dishes, check your food preferences and build an order with you.</p>
+                  <h1>What are we<br/><em>eating today?</em></h1>
+                  <p>Tell me what you're craving. I'll find options that fit your taste, budget and dietary preferences.</p>
                 </div>
                 <div className="genie-prompt-grid">
                   <button type="button" onClick={() => void sendMessage("Find vegetarian restaurants in Bengaluru under ₹500 with delivery under 30 minutes.")}>
@@ -923,11 +923,6 @@ export default function App() {
                   <button type="button" onClick={() => sendMessage("Review my current cart and prepare an order preview. Do not place an order.")}>
                     <span className="genie-prompt-icon"><ShoppingBag size={18}/></span><strong>Continue my order</strong><small>Review cart and prepare checkout safely</small><ArrowUp size={15}/>
                   </button>
-                </div>
-                <div className="genie-trust-strip">
-                  <span><ShieldCheck size={14}/> Dietary and allergen-aware checks</span>
-                  <span><Clock3 size={14}/> Delivery-time filtering</span>
-                  <span><Check size={14}/> Confirmation before ordering</span>
                 </div>
               </section>
             )}
@@ -1023,29 +1018,11 @@ export default function App() {
             </div>
           )}
           <div className="composer-wrap">
-            <div className="guided-request" aria-label="Build a food request">
-              <div className="guided-request-heading"><span>BUILD YOUR REQUEST</span><small>Choose a few preferences</small></div>
-              <div className="guided-controls">
-                <label><span>Cuisine</span><select value={guidedCuisine} onChange={e => setGuidedCuisine(e.target.value)} disabled={busy}><option>Any cuisine</option><option>South Indian</option><option>North Indian</option><option>Chinese</option><option>Italian</option><option>Thai</option><option>Continental</option></select></label>
-                <label><span>Spice</span><select value={guidedMood} onChange={e => setGuidedMood(e.target.value)} disabled={busy}><option>Any spice</option><option>Mild</option><option>Spicy</option></select></label>
-                <label><span>Budget</span><select value={guidedBudget} onChange={e => setGuidedBudget(e.target.value)} disabled={busy}><option>No cap</option><option value="200">₹200</option><option value="300">₹300</option><option value="500">₹500</option><option value="800">₹800</option><option value="1000">₹1,000</option></select></label>
-                <button type="button" className="guided-find-button" disabled={busy} onClick={sendGuidedRequest}>Find food <ArrowUp size={13} /></button>
-              </div>
-            </div>
-            <div className="quick-picks" aria-label="Quick food requests">
-              <span>Try:</span>
-              {[
-                ['Vegetarian', 'Find vegetarian food under ₹500'],
-                ['Jain-friendly', 'Find Jain-friendly restaurants'],
-                ['Spicy', 'Suggest something spicy'],
-                ['Quick delivery', 'Find food with delivery ETA under 30 minutes']
-              ].map(([label, prompt]) => <button type="button" key={label} disabled={busy} onClick={() => void sendMessage(prompt)}>{label}</button>)}
-            </div>
             <form className="composer" onSubmit={e => { e.preventDefault(); void sendMessage(); }}>
-              <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} placeholder="Ask Genie what you should eat…" rows={1} disabled={busy} />
+              <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} placeholder="Message Genie…" rows={1} disabled={busy} />
               <button type="submit" disabled={busy || !draft.trim()} className="send-button">{busy ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={18} />}</button>
             </form>
-            <div className="composer-foot"><span><ShieldCheck size={12} /> Diet and allergen checks run before cart updates</span><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span></div>
+            <div className="composer-foot"><span><ShieldCheck size={12} /> Dietary and allergen checks are applied before cart updates.</span><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span></div>
           </div>
           </div>
         </section>
