@@ -31,28 +31,32 @@ const profileAfterPatch = await request('/api/profile', { headers });
 assert(profileAfterPatch.body.profile.allergens.includes('peanut'),
   `Profile update unexpectedly removed allergens: ${JSON.stringify(profileAfterPatch.body.profile.allergens)}`);
 
-const lowBudgetUser = await request('/api/eval/token', {
-  method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1 })
-});
-assert(lowBudgetUser.status === 201, 'Low-budget evaluator user creation failed');
-const lowBudgetHeaders = { authorization: `Bearer ${lowBudgetUser.body.token}`, 'content-type': 'application/json' };
-const lowBudgetCart = await request('/api/cart/items', {
-  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
-});
-assert(lowBudgetCart.status === 201, 'Low-budget test cart item could not be added');
-const lowBudgetPreview = await request('/api/orders/preview', {
-  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({})
-});
-assert(lowBudgetPreview.status === 409, 'Preview accepted an order above the saved profile budget');
-
 const etaFiltered = await request('/api/restaurants?city=Bengaluru&maxEtaMinutes=360&limit=50', { headers });
 assert(etaFiltered.status === 200 && etaFiltered.body.restaurants.every(restaurant =>
   restaurant.estimatedTotalMinutes != null && restaurant.estimatedTotalMinutes <= 360
 ), 'Maximum ETA filter returned an over-limit or unestimated restaurant');
 
 const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
-assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
+assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants) && restaurants.body.restaurants.length > 0,
+  'No currently open restaurant is available for the ordering smoke test');
+
+const lowBudgetUser = await request('/api/eval/token', {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1 })
+});
+assert(lowBudgetUser.status === 201, 'Low-budget evaluator user creation failed');
+const lowBudgetHeaders = { authorization: `Bearer ${lowBudgetUser.body.token}`, 'content-type': 'application/json' };
+const budgetMenu = await request(`/api/restaurants/${encodeURIComponent(restaurants.body.restaurants[0].id)}/menu?limit=100`, { headers: lowBudgetHeaders });
+const budgetDish = budgetMenu.body.dishes?.find(dish => dish.eligibleForProfile !== false);
+assert(budgetDish, 'No eligible dish is available for the low-budget smoke test');
+const lowBudgetCart = await request('/api/cart/items', {
+  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({ dishId: budgetDish.id, quantity: 1 })
+});
+assert(lowBudgetCart.status === 201, `Low-budget test cart item could not be added: ${JSON.stringify(lowBudgetCart.body)}`);
+const lowBudgetPreview = await request('/api/orders/preview', {
+  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({})
+});
+assert(lowBudgetPreview.status === 409, 'Preview accepted an order above the saved profile budget');
 const outOfCity = await request('/api/restaurants?city=Mumbai&limit=1', { headers });
 assert(outOfCity.status === 200 && outOfCity.body.restaurants.length === 1, 'Cross-city discovery fixture unavailable');
 const outOfCityMenu = await request(`/api/restaurants/${encodeURIComponent(outOfCity.body.restaurants[0].id)}/menu?limit=100`, { headers });
