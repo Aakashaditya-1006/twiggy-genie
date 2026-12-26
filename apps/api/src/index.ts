@@ -1358,7 +1358,7 @@ app.post('/api/chat', rateLimit(20, 60_000), authenticate, async (req: AuthReque
         const result = await runFallbackTool('search_restaurants', {
           city: requestedCity,
           ...(cuisine ? { cuisine } : {}),
-          ...( /\\b(pure\\s+veg|only\\s+vegetarian|vegetarian[- ]only)\\b/i.test(latestText) ? { vegOnly: true } : {}),
+          ...(/\b(pure\s+veg|only\s+vegetarian|vegetarian[- ]only)\b/i.test(latestText) ? { vegOnly: true } : {}),
           ...(wantsNearby && requestedCity === authenticatedProfile!.city && authenticatedProfile!.lat !== null && authenticatedProfile!.lng !== null ? { maxDistanceKm: 10 } : {}),
           limit: 10
         });
