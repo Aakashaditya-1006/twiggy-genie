@@ -928,6 +928,7 @@ export default function App() {
                 <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
                 {restaurantError && <div className="explorer-error">{restaurantError}</div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
+                  <>
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
                   <div className="restaurant-grid">{visibleRestaurants.map(restaurant => <article className="restaurant-card" key={restaurant.id}>
                     <FoodImage value={restaurant.cuisine} kind="cuisine" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
@@ -935,6 +936,7 @@ export default function App() {
                     <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
                   </article>)}</div>
+                  </>
                 )}
                 {!restaurantLoading && !restaurantError && visibleRestaurants.length === 0 && <div className="explorer-empty"><div className="explorer-empty-icon"><Search size={20} /></div><strong>No restaurants match these filters</strong><p>Try a broader cuisine, rating or delivery range, or clear the filters to see all dataset listings.</p><button className="outline-button" onClick={() => void clearRestaurantFilters()}>Clear filters</button></div>}
               </div>
