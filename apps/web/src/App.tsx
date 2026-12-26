@@ -706,37 +706,51 @@ export default function App() {
 
   if (!token) {
     return (
-      <div className="auth-shell auth-overlay auth-centered">
-        <div className="auth-background-art" aria-hidden="true">
-          <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=2200&q=90" alt="" />
-        </div>
-        <div className="auth-background-shade" aria-hidden="true" />
-        <main className="auth-centered-main">
-          <section className="auth-panel auth-premium-card">
-            <div className="auth-card-brand">
-              <span className="auth-card-brand-icon"><ChefHat size={22} /></span>
-              <span className="auth-card-brand-name">Twiggy<span>Genie</span></span>
-              <span className="auth-card-brand-note">GOOD FOOD. GOOD MOOD.</span>
+      <div className="auth-v4 auth-shell">
+        <main className="auth-v4-layout">
+          <section className="auth-v4-showcase" aria-label="Food photography and Twiggy Genie introduction">
+            <div className="auth-v4-showcase-top">
+              <span className="auth-v4-wordmark">Twiggy<span>Genie</span></span>
+              <span className="auth-v4-top-note">GOOD FOOD. GOOD MOOD.</span>
             </div>
-            <div className="auth-card-heading">
-              <span className="eyebrow">{authMode === 'login' ? 'YOUR NEXT FAVOURITE MEAL AWAITS' : 'PULL UP A CHAIR'}</span>
-              <h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2>
-              <p>{authMode === 'login' ? 'Sign in to discover something delicious.' : 'Create your account and make every order yours.'}</p>
+            <div className="auth-v4-editorial">
+              <span className="auth-v4-kicker">YOUR FOOD. YOUR WAY.</span>
+              <h1>GOOD FOOD.<br /><em>NO GUESSWORK.</em></h1>
+              <p>Find something you'll love. Order with confidence.</p>
             </div>
-            <div className="auth-card">
-              <div className="auth-tabs">
-                <button className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Sign in</button>
-                <button className={authMode === 'signup' ? 'active' : ''} onClick={() => setAuthMode('signup')}>Create account</button>
+            <div className="auth-v4-food-grid" aria-label="A selection of delicious food">
+              <img className="auth-v4-food-main" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=90" alt="Juicy cheeseburger" />
+              <img src="https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=700&q=85" alt="South Indian dosa with chutneys" />
+              <img src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=700&q=85" alt="Butter chicken curry" />
+            </div>
+            <div className="auth-v4-showcase-foot"><span>DISCOVER. DECIDE. ORDER.</span><span>MADE FOR YOUR CRAVINGS</span></div>
+          </section>
+          <section className="auth-v4-form-panel">
+            <div className="auth-v4-card">
+              <div className="auth-v4-card-brand">
+                <span className="auth-v4-brand-icon"><ChefHat size={21} /></span>
+                <span className="auth-v4-brand-name">Twiggy<span>Genie</span></span>
               </div>
-              {authMode === 'signup' && <label>Full name<input value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })} placeholder="Your name" /></label>}
-              <label>Email address<input type="email" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })} placeholder="you@example.com" /></label>
-              <label>Password<input type="password" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} placeholder="At least 10 characters" /></label>
-              {authMode === 'signup' && <label>City<select value={authForm.city} onChange={e => setAuthForm({ ...authForm, city: e.target.value })}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>}
-              {authError && <div className="inline-error">{authError}</div>}
-              <button className="primary-button full" onClick={authenticate}>{authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowUp size={16} /></button>
+              <div className="auth-v4-heading">
+                <span className="auth-v4-eyebrow">{authMode === 'login' ? 'WELCOME BACK' : 'START YOUR FOOD JOURNEY'}</span>
+                <h2>{authMode === 'login' ? 'Sign in.' : 'Create account.'}</h2>
+                <p>{authMode === 'login' ? 'Your next favourite meal is just around the corner.' : 'A better way to find food you will love.'}</p>
+              </div>
+              <div className="auth-v4-form">
+                <div className="auth-v4-tabs">
+                  <button className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Sign in</button>
+                  <button className={authMode === 'signup' ? 'active' : ''} onClick={() => setAuthMode('signup')}>Create account</button>
+                </div>
+                {authMode === 'signup' && <label>Full name<input value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })} placeholder="Your name" autoComplete="name" /></label>}
+                <label>Email address<input type="email" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })} placeholder="you@example.com" autoComplete="email" /></label>
+                <label>Password<input type="password" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} placeholder="At least 10 characters" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} /></label>
+                {authMode === 'signup' && <label>City<select value={authForm.city} onChange={e => setAuthForm({ ...authForm, city: e.target.value })}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>}
+                {authError && <div className="inline-error">{authError}</div>}
+                <button className="auth-v4-submit" onClick={authenticate}>{authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowUp size={17} /></button>
+              </div>
+              <div className="auth-v4-security"><ShieldCheck size={15} /> Your profile and orders are scoped to your account.</div>
+              <div className="auth-v4-card-foot"><span>GOOD FOOD. GOOD MOOD.</span><span>EST. 2026</span></div>
             </div>
-            <div className="auth-foot"><ShieldCheck size={14} /> Your profile and orders are scoped to your account.</div>
-            <div className="auth-card-bottomline"><span>DISCOVER. DECIDE. ORDER.</span><span>EST. 2026</span></div>
           </section>
         </main>
       </div>
