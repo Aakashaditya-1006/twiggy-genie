@@ -473,9 +473,8 @@ async function getActiveCart(userId: string) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await prisma.$transaction(async tx => {
-        let cart = await tx.cart.findFirst({
+        let cart = await tx.cart.findUnique({
           where: { userId },
-          orderBy: { updatedAt: 'desc' },
           include: { items: { include: { dish: { include: { restaurant: true } } } } }
         });
         if (!cart) {

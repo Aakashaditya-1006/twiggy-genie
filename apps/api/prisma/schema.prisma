@@ -37,7 +37,7 @@ model User {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   profile       Profile?
-  carts         Cart[]
+  cart          Cart?
   orders        Order[]
   confirmations OrderConfirmation[]
   addresses     SavedAddress[]
@@ -98,12 +98,11 @@ model Dish {
 
 model Cart {
   id        String     @id @default(cuid())
-  userId    String
+  userId    String     @unique
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items     CartItem[]
-  @@index([userId, updatedAt])
 }
 
 model CartItem {
