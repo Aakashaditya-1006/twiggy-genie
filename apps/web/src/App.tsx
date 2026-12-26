@@ -576,12 +576,13 @@ export default function App() {
     void sendMessage(parts.join(', ') + '.');
   }
 
-  async function sendMessage(text = draft) {
+  async function sendMessage(text = draft, retry = false) {
     const value = text.trim();
     if (!value || !token || busy) return;
     setDraft('');
     setChatError('');
-    const nextMessages = [...messagesRef.current, { role: 'user' as const, content: value }, { role: 'assistant' as const, content: '' }];
+    const baseMessages = retry && messagesRef.current.at(-1)?.role === 'assistant' && !messagesRef.current.at(-1)?.content ? messagesRef.current.slice(0, -1) : messagesRef.current;
+    const nextMessages = retry ? [...baseMessages, { role: 'assistant' as const, content: '' }] : [...baseMessages, { role: 'user' as const, content: value }, { role: 'assistant' as const, content: '' }];
     messagesRef.current = nextMessages;
     setMessages(nextMessages);
     const requestMessages = nextMessages.slice(0, -1);
@@ -740,8 +741,8 @@ export default function App() {
         <div className="topbar-center"><span className="status-dot" /> COMMERCE AGENT <span className="topbar-divider">/</span> <span className="muted">{profile?.city ?? 'Loading profile'}</span></div>
         <div className="topbar-actions">
           <button className="explore-trigger" onClick={() => { setExplorerOpen(true); setSelectedRestaurant(null); }}> <Utensils size={15} /> Explore restaurants </button>
-          <button className="profile-chip" onClick={() => setProfileOpen(true)}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
-          <button className="icon-button" title="Sign out" onClick={logout}><LogOut size={17} /></button>
+          <button className="profile-chip" aria-label="Open food preferences" onClick={() => setProfileOpen(true)}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
+          <button className="icon-button" type="button" aria-label="Sign out" title="Sign out" onClick={logout}><LogOut size={17} /></button>
         </div>
       </header>
 
@@ -751,7 +752,7 @@ export default function App() {
             <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>What are you in the mood for?</h2></div>
             <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span></div>
           </div>
-          <div className="chat-scroll">
+          <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {messages.length === 0 && (
               <div className="welcome-card">
                 <div className="welcome-icon"><Sparkles size={22} /></div>
@@ -797,7 +798,7 @@ export default function App() {
               </div>
             )}
             {toolEvents.length > 0 && !showTools && <button className="show-tools" onClick={() => setShowTools(true)}>Show tool activity ({toolEvents.length})</button>}
-            {chatError && <div className="chat-error"><CircleHelp size={15} /> {chatError}</div>}
+            {chatError && <div className="chat-error" role="alert"><CircleHelp size={15} /><span>{chatError}</span><button type="button" onClick={() => { const lastUser = [...messagesRef.current].reverse().find(message => message.role === 'user'); if (lastUser) void sendMessage(lastUser.content, true); }} disabled={busy}>Try again</button></div>}
             <div ref={messagesEnd} />
           </div>
           {latestPreview && (
@@ -840,10 +841,11 @@ export default function App() {
           </div>
         </section>
 
-        <aside className={`side-panel ${mobilePanel ? 'mobile-open' : ''}`}>
+        {mobilePanel && <button type="button" className="mobile-panel-backdrop" aria-label="Close order desk" onClick={() => setMobilePanel(false)} />}
+        <aside className={`side-panel ${mobilePanel ? 'mobile-open' : ''}`} aria-label="Order desk">
           <div className="side-head">
             <div><div className="eyebrow">YOUR SESSION</div><h3>Order desk</h3></div>
-            <button className="icon-button mobile-close" onClick={() => setMobilePanel(false)}><X size={18} /></button>
+            <button className="icon-button mobile-close" type="button" aria-label="Close order desk" onClick={() => setMobilePanel(false)}><X size={18} /></button>
           </div>
           <div className="side-tabs">
             <button className={activeTab === 'cart' ? 'active' : ''} onClick={() => setActiveTab('cart')}><ShoppingBag size={15} /> Cart <span>{cart?.itemCount ?? 0}</span></button>
@@ -883,7 +885,11 @@ export default function App() {
           </div>
           <div className="side-footer"><span className="status-dot" /> COMMERCE API ONLINE</div>
         </aside>
-        <button className="mobile-panel-toggle" onClick={() => setMobilePanel(true)}><ShoppingBag size={17} /> Order desk <span>{cart?.itemCount ?? 0}</span></button>
+        <nav className="mobile-bottom-nav" aria-label="Main navigation">
+          <button type="button" className={!explorerOpen && !mobilePanel ? 'active' : ''} aria-current={!explorerOpen && !mobilePanel ? 'page' : undefined} onClick={() => { setExplorerOpen(false); setMobilePanel(false); }}><MessageSquare size={18} /><span>Chat</span></button>
+          <button type="button" className={explorerOpen ? 'active' : ''} aria-current={explorerOpen ? 'page' : undefined} onClick={() => { setMobilePanel(false); setExplorerOpen(true); setSelectedRestaurant(null); }}><Search size={18} /><span>Explore</span></button>
+          <button type="button" className={mobilePanel ? 'active' : ''} aria-current={mobilePanel ? 'page' : undefined} onClick={() => { setExplorerOpen(false); setMobilePanel(true); }}><ShoppingBag size={18} /><span>Order desk</span><b>{cart?.itemCount ?? 0}</b></button>
+        </nav>
       </main>
 
       {trackedOrder && (
@@ -924,7 +930,7 @@ export default function App() {
                   <label>Prep time<select value={menuMaxPrep} onChange={e => setMenuMaxPrep(e.target.value)}><option value="">Any</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
                   <button className="outline-button" onClick={() => void loadMenu(selectedRestaurant)}><SlidersHorizontal size={14} /> Apply</button>
                 </div>
-                {menuError && <div className="explorer-error">{menuError}</div>}
+                {menuError && <div className="explorer-error" role="alert"><span>{menuError}</span><button type="button" onClick={() => void loadMenu(selectedRestaurant)} disabled={menuLoading}>Retry</button></div>}
                 {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
                   <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
                     <FoodImage value={dish.name} /><div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
@@ -947,7 +953,7 @@ export default function App() {
                   <div className="explorer-filter-actions"><button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button><button className="clear-filters-button" onClick={() => void clearRestaurantFilters()}>Clear all</button></div>
                 </div>
                 <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
-                {restaurantError && <div className="explorer-error">{restaurantError}</div>}
+                {restaurantError && <div className="explorer-error" role="alert"><span>{restaurantError}</span><button type="button" onClick={() => void loadRestaurants()} disabled={restaurantLoading}>Retry</button></div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <>
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>

@@ -267,3 +267,64 @@ html{scroll-behavior:smooth}body{background:var(--bg);color:#20251e}button{trans
 .guided-find-button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:8px 12px;border:1px solid #b8d16b;border-radius:8px;background:#c9e85b;color:#29351b;font-size:10px;font-weight:650;white-space:nowrap}
 .guided-find-button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:720px){.guided-request{padding:10px}.guided-controls{grid-template-columns:1fr 1fr}.guided-find-button{grid-column:1/-1}.guided-request-heading small{font-size:9px}}
+
+
+/* Release 4 — mobile navigation, accessibility and resilient states */
+:focus-visible{outline:3px solid #91ad4b!important;outline-offset:3px}
+button:disabled{cursor:not-allowed}
+.chat-error{display:flex;align-items:center;gap:9px}
+.chat-error>span{flex:1;min-width:0}
+.chat-error button,.explorer-error button{flex:0 0 auto;border:1px solid #d8a69d;border-radius:7px;background:#fff;color:#98493f;padding:7px 10px;font-size:11px;font-weight:650}
+.explorer-error{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.explorer-error>span{min-width:0}
+.mobile-bottom-nav,.mobile-panel-backdrop{display:none}
+@media(max-width:720px){
+ .app-shell{min-height:100dvh}
+ .workspace{min-height:calc(100dvh - 58px);padding-bottom:68px}
+ .chat-column{height:calc(100dvh - 126px)}
+ .chat-scroll{overscroll-behavior:contain;padding-bottom:24px}
+ .composer-wrap{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .mobile-bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px 10px max(7px,env(safe-area-inset-bottom));border-top:1px solid #e4e7dc;background:#fffffff2;backdrop-filter:blur(18px);box-shadow:0 -8px 28px #25320d0b}
+ .mobile-bottom-nav button{position:relative;display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:10px;background:transparent;color:#818879;font-size:10px;font-weight:600}
+ .mobile-bottom-nav button.active{background:#eff5df;color:#435b22}
+ .mobile-bottom-nav button b{position:absolute;top:1px;left:calc(50% + 12px);min-width:16px;height:16px;padding:1px 4px;border-radius:99px;background:#c9e85b;color:#28351b;font-size:9px;line-height:14px}
+ .mobile-panel-toggle{display:none}
+ .mobile-panel-backdrop{display:block;position:fixed;inset:58px 0 62px;z-index:7;border:0;background:#1c241a55;backdrop-filter:blur(2px)}
+ .side-panel{z-index:8;top:58px;bottom:62px;width:min(92vw,390px);border-radius:16px 0 0 16px;overflow:auto}
+ .side-panel.mobile-open{transform:translateX(0)}
+ .side-content{padding-bottom:26px}
+ .conversation-head{flex-shrink:0}
+ .guided-request{margin-bottom:8px}
+ .guided-request-heading{margin-bottom:7px}
+ .guided-controls select{min-height:40px;font-size:12px}
+ .guided-find-button{min-height:42px;font-size:12px}
+ .quick-picks{margin-bottom:8px}
+ .composer{min-height:48px}
+ .composer textarea{font-size:16px}
+ .composer-foot{line-height:1.4}
+ .chat-error{align-items:flex-start;flex-wrap:wrap}
+ .chat-error button{margin-left:24px}
+ .explorer-backdrop{padding:0;align-items:stretch}
+ .explorer-panel{height:100dvh;border-radius:0;border-left:0;border-right:0}
+ .explorer-header{padding:17px 16px 13px}
+ .explorer-header h2{font-size:19px}
+ .explorer-content,.explorer-detail{padding:15px 14px 24px}
+ .explorer-filters{grid-template-columns:1fr 1fr;gap:9px}
+ .explorer-filters .explorer-search{grid-column:1/-1}
+ .explorer-filter-actions{grid-column:1/-1}
+ .restaurant-grid,.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .restaurant-card h3,.menu-card h3{font-size:13px}
+ .restaurant-card p,.menu-card p{font-size:10px}
+ .restaurant-card-meta{flex-wrap:wrap}
+ .restaurant-card>.restaurant-menu-button{font-size:11px}
+ .menu-card-bottom{align-items:center;gap:6px}
+}
+@media(max-width:390px){
+ .restaurant-grid,.menu-grid{grid-template-columns:1fr}
+ .explorer-filters{grid-template-columns:1fr}
+ .explorer-filters .explorer-search,.explorer-filter-actions{grid-column:auto}
+ .topbar-actions{gap:6px}
+ .explore-trigger{padding:8px 9px;font-size:10px}
+ .profile-chip{padding-right:8px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.side-panel{transition:none!important}}
