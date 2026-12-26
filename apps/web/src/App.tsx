@@ -188,7 +188,7 @@ function renderMarkdown(markdown: string): ReactNode {
 
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('twiggy_token') ?? '');
-  const [activeView, setActiveView] = useState<'home' | 'explore' | 'genie' | 'orders'>('home');
+  const [activeView, setActiveView] = useState<'home' | 'explore' | 'genie' | 'orders'>('genie');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authForm, setAuthForm] = useState({ email: '', password: '', name: '', city: 'Bengaluru' });
@@ -802,6 +802,34 @@ export default function App() {
             <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span></div>
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
+            {messages.length === 0 && (
+              <section className="genie-welcome" aria-label="Start a conversation with Genie">
+                <div className="genie-welcome-copy">
+                  <span className="genie-welcome-kicker"><Sparkles size={13}/> YOUR PERSONAL FOOD AGENT</span>
+                  <h1>Tell Genie what<br/><em>you're craving.</em></h1>
+                  <p>I'll find restaurants, compare dishes, check your food preferences and build an order with you.</p>
+                </div>
+                <div className="genie-prompt-grid">
+                  <button type="button" onClick={() => void sendMessage("Find vegetarian restaurants in Bengaluru under ₹500 with delivery under 30 minutes.")}>
+                    <span className="genie-prompt-icon"><Utensils size={18}/></span><strong>Find my next meal</strong><small>Vegetarian, budget and delivery preferences</small><ArrowUp size={15}/>
+                  </button>
+                  <button type="button" onClick={() => void sendMessage("Compare the best-rated restaurants near me by price, cuisine and delivery time.")}>
+                    <span className="genie-prompt-icon"><SlidersHorizontal size={18}/></span><strong>Compare restaurants</strong><small>Ratings, price, distance and ETA</small><ArrowUp size={15}/>
+                  </button>
+                  <button type="button" onClick={() => void sendMessage("Show me popular South Indian dishes that fit my saved preferences.")}>
+                    <span className="genie-prompt-icon"><Heart size={18}/></span><strong>Explore something new</strong><small>Discover dishes matched to your taste</small><ArrowUp size={15}/>
+                  </button>
+                  <button type="button" onClick={() => sendMessage("Review my current cart and prepare an order preview. Do not place an order.")}>
+                    <span className="genie-prompt-icon"><ShoppingBag size={18}/></span><strong>Continue my order</strong><small>Review cart and prepare checkout safely</small><ArrowUp size={15}/>
+                  </button>
+                </div>
+                <div className="genie-trust-strip">
+                  <span><ShieldCheck size={14}/> Dietary and allergen-aware checks</span>
+                  <span><Clock3 size={14}/> Delivery-time filtering</span>
+                  <span><Check size={14}/> Confirmation before ordering</span>
+                </div>
+              </section>
+            )}
             {messages.map((message, index) => (
               <div className={`message-row ${message.role}`} key={index}>
                 {message.role === 'assistant' && <div className="assistant-avatar"><Sparkles size={15} /></div>}
