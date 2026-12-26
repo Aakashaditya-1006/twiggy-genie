@@ -507,7 +507,14 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
   filter:drop-shadow(0 8px 9px rgba(30,14,5,.2));
 }
 .auth-visual::after{
-  content:"";
+  content:"MADE FOR YOUR CRAVINGS";
+  display:grid;
+  place-items:center;
+  text-align:center;
+  padding:20px;
+  color:#171713;
+  font:800 10px/1.4 'Space Mono',monospace;
+  letter-spacing:1px;
   position:absolute;
   z-index:0;
   right:9%;
