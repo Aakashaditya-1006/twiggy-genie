@@ -5,6 +5,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { PrismaClient, Diet } from '@prisma/client';
 import OpenAI from 'openai';
@@ -408,9 +409,8 @@ const confirmationSchema = z.object({
   deliveryAddress: z.string().trim().min(5).max(300).optional()
 });
 const placeOrderSchema = z.object({
-  confirmationId: z.string().trim().min(10),
-  highValueApproval: z.boolean().default(false)
-});
+  confirmationId: z.string().trim().min(10)
+}).strict();
 
 const ORDER_FLOW = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
 const MAX_ORDER_TOTAL = 2000;
@@ -783,6 +783,26 @@ app.post('/api/orders/preview', authenticate, async (req: AuthRequest, res, next
   } catch (error) { return next(error); }
 });
 
+app.post('/api/orders/:confirmationId/high-value-approval', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const confirmationId = String(req.params.confirmationId);
+    const expiresAt = Number(req.header('x-twiggy-approval-expiry'));
+    const proof = req.header('x-twiggy-approval-proof') ?? '';
+    const expected = createHmac('sha256', JWT_SECRET!)
+      .update(`${req.userId}:${confirmationId}:${expiresAt}`).digest('hex');
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 60_000 ||
+        proof.length !== expected.length || !timingSafeEqual(Buffer.from(proof), Buffer.from(expected))) {
+      return res.status(403).json({ error: 'Valid MCP user-approval proof is required' });
+    }
+    const updated = await prisma.orderConfirmation.updateMany({
+      where: { id: confirmationId, userId: req.userId!, consumedAt: null, expiresAt: { gt: new Date() }, total: { gt: MAX_ORDER_TOTAL } },
+      data: { highValueApprovedAt: new Date() }
+    });
+    if (updated.count !== 1) return res.status(409).json({ error: 'High-value approval does not match an active high-value order preview' });
+    return res.json({ approved: true, confirmationId });
+  } catch (error) { return next(error); }
+});
+
 app.post('/api/orders', authenticate, async (req: AuthRequest, res, next) => {
   try {
     const parsed = placeOrderSchema.safeParse(req.body);
@@ -805,8 +825,8 @@ app.post('/api/orders', authenticate, async (req: AuthRequest, res, next) => {
       if (validation.snapshot.hash !== confirmation.cartHash || validation.snapshot.total !== confirmation.total) {
         throw Object.assign(new Error('Cart changed after preview. Generate a new order preview.'), { statusCode: 409 });
       }
-      if (validation.snapshot.total > MAX_ORDER_TOTAL && !parsed.data.highValueApproval) {
-        throw Object.assign(new Error(`Order total exceeds ₹${MAX_ORDER_TOTAL}. A second explicit user approval is required.`), { statusCode: 409 });
+      if (validation.snapshot.total > MAX_ORDER_TOTAL && !confirmation.highValueApprovedAt) {
+        throw Object.assign(new Error(`Order total exceeds ₹${MAX_ORDER_TOTAL}. A separate MCP user approval is required.`), { statusCode: 409 });
       }
       const address = confirmation.deliveryAddress ?? profile.address;
       if (!address) throw Object.assign(new Error('Delivery address is required in profile or order preview'), { statusCode: 400 });
