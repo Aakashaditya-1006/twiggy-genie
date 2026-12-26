@@ -754,6 +754,7 @@ export default function App() {
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {messages.length === 0 && (
+              <>
               <section className="storefront-hero" aria-label="Discover food with Twiggy Genie">
                 <div className="storefront-topline">
                   <span className="storefront-location"><MapPin size={13} /> {profile?.city ?? 'Your city'} <span>⌄</span></span>
@@ -786,6 +787,7 @@ export default function App() {
                   ].map(([number,label,prompt]) => <button type="button" key={label} onClick={() => void sendMessage(prompt)}><small>{number}</small><strong>{label}</strong><ArrowUp size={14}/></button>)}
                 </div>
               </div>
+              </>
             )}
             {messages.map((message, index) => (
               <div className={`message-row ${message.role}`} key={index}>
