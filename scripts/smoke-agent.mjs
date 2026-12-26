@@ -2,12 +2,10 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const api = process.env.API_URL ?? 'http://localhost:4000';
-const provider = (process.env.AI_PROVIDER ?? 'groq').toLowerCase();
+const provider = (process.env.AI_PROVIDER ?? (process.env.GROQ_API_KEY ? 'groq' : 'openai')).toLowerCase();
 const providerKey = provider === 'groq' ? process.env.GROQ_API_KEY : process.env.OPENAI_API_KEY;
-if (!providerKey) {
-  console.log(`Agent smoke test skipped: ${provider.toUpperCase()} provider key is not configured.`);
-  process.exit(0);
-}
+const mode = providerKey ? provider : 'rule-based-fallback';
+
 const tokenResponse = await fetch(new URL('/api/eval/token', api), {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
@@ -41,4 +39,4 @@ if (!streamText.includes('event: start') || !streamText.includes('event: done'))
 if (!streamText.includes('event: tool_start') || !streamText.includes('search_restaurants')) {
   throw new Error('Agent smoke test completed without executing the restaurant-search MCP tool');
 }
-console.log(`Agent smoke test passed: authenticated ${provider} response streamed and executed restaurant search.`);
+console.log(`Agent smoke test passed: authenticated ${mode} response streamed and executed restaurant search.`);
