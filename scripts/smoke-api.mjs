@@ -195,13 +195,13 @@ const orderList = await request('/api/orders', { headers });
 assert(orderList.status === 200 && orderList.body.orders.length >= 1, 'Order listing failed');
 const highValueUser = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bangalore', budget: 5000 })
+  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bangalore', budget: 500 })
 });
 assert(highValueUser.status === 201, 'High-value test user creation failed');
 const highHeaders = { authorization: `Bearer ${highValueUser.body.token}`, 'content-type': 'application/json' };
 const highProfile = await request('/api/profile', {
   method: 'PATCH', headers: highHeaders,
-  body: JSON.stringify({ address: 'High-value test address, Bengaluru', budget: 5000 })
+  body: JSON.stringify({ address: 'High-value test address, Bengaluru' })
 });
 assert(highProfile.status === 200, 'High-value test profile update failed');
 const highCart = await request('/api/cart/items', {
