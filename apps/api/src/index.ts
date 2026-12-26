@@ -427,6 +427,37 @@ function normalizeCity(value: string) {
   return aliases[key] ?? value.trim();
 }
 
+function parseClockTime(value: string) {
+  const match = value.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return null;
+  let hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  const meridiem = match[3]?.toLowerCase();
+  if (minutes > 59 || hours > (meridiem ? 12 : 23) || hours < (meridiem ? 1 : 0)) return null;
+  if (meridiem) {
+    hours %= 12;
+    if (meridiem === 'pm') hours += 12;
+  }
+  return hours * 60 + minutes;
+}
+
+function isWithinOpeningHours(openHours: string, now = new Date()) {
+  const text = openHours.trim().toLowerCase();
+  if (/24\s*(?:hours|hrs)|24x7|always open/.test(text)) return true;
+  const windows = [...text.matchAll(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/gi)]
+    .map(match => ({ start: parseClockTime(match[1]), end: parseClockTime(match[2]) }))
+    .filter((window): window is { start: number; end: number } => window.start !== null && window.end !== null && window.start !== window.end);
+  if (!windows.length) return false;
+  const localTime = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).format(now);
+  const [hours, minutes] = localTime.split(':').map(Number);
+  const current = hours * 60 + minutes;
+  return windows.some(window => window.start < window.end
+    ? current >= window.start && current < window.end
+    : current >= window.start || current < window.end);
+}
+
 function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
   const rad = (v: number) => v * Math.PI / 180;
   const dLat = rad(bLat - aLat);
@@ -513,7 +544,9 @@ async function validateCartForProfile(cart: Awaited<ReturnType<typeof getActiveC
   if (snapshot.total > profile.budget) {
     return { ok: false as const, status: 409, error: `Cart total ₹${snapshot.total} exceeds your saved budget of ₹${profile.budget}. Update your profile budget or reduce the cart before checkout.` };
   }
-  if (!restaurant.isOpen) return { ok: false as const, status: 409, error: 'Restaurant is currently closed' };
+  if (!restaurant.isOpen || !isWithinOpeningHours(restaurant.openHours)) {
+    return { ok: false as const, status: 409, error: 'Restaurant is currently outside its listed opening hours' };
+  }
   for (const item of cart.items) {
     if (!dietAllows(profile.diet, item.dish.vegType, item.dish.jainFriendly)) {
       return { ok: false as const, status: 409, error: `Dish ${item.dish.name} violates the saved ${profile.diet} diet` };
@@ -542,7 +575,7 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
       },
       orderBy: [{ rating: 'desc' }, { name: 'asc' }]
     });
-    let filtered = rows;
+    let filtered = q.openNow ? rows.filter(restaurant => isWithinOpeningHours(restaurant.openHours)) : rows;
     const requireVegetarian = q.vegOnly === true || profile.diet === 'veg' || profile.diet === 'jain';
     if (requireVegetarian) {
       const dishWhere = profile.diet === 'jain'
@@ -698,7 +731,9 @@ app.post('/api/cart/items', authenticate, async (req: AuthRequest, res, next) =>
     if (normalizeCity(dish.restaurant.city) !== normalizeCity(profile.city)) {
       return res.status(409).json({ error: 'You can only add dishes from restaurants in your saved profile city' });
     }
-    if (!dish.restaurant.isOpen) return res.status(409).json({ error: 'Restaurant is currently closed' });
+    if (!dish.restaurant.isOpen || !isWithinOpeningHours(dish.restaurant.openHours)) {
+      return res.status(409).json({ error: 'Restaurant is currently outside its listed opening hours' });
+    }
     if (!dietAllows(profile.diet, dish.vegType, dish.jainFriendly)) return res.status(409).json({ error: `Dish violates the saved ${profile.diet} diet` });
     if (allergenConflict(profile.allergens, dish.allergens)) return res.status(409).json({ error: 'Dish contains an allergen in the user profile' });
 
