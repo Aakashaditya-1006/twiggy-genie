@@ -46,3 +46,4 @@ jobs:
       - run: node apps/mcp-server/dist/index.js > /tmp/twiggy-mcp.log 2>&1 &
       - run: sleep 6
       - run: npm run test:mcp
+      - run: npm run test:agent
