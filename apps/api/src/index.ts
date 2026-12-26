@@ -6,6 +6,7 @@ import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { z } from 'zod';
 import { PrismaClient, Diet } from '@prisma/client';
 import OpenAI from 'openai';
@@ -19,9 +20,17 @@ const JWT_SECRET = process.env.JWT_SECRET;
 
 type RateBucket = { count: number; resetAt: number };
 const rateBuckets = new Map<string, RateBucket>();
+
+function getClientIp(req: Request) {
+  // Render sends CF-Connecting-IP from its Cloudflare edge. Unlike X-Forwarded-For,
+  // this is a single address and is overwritten by Cloudflare on proxied requests.
+  const cloudflareClientIp = req.header('cf-connecting-ip')?.trim();
+  return cloudflareClientIp && isIP(cloudflareClientIp) ? cloudflareClientIp : req.ip ?? 'unknown';
+}
+
 function rateLimit(maxRequests: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${req.ip ?? 'unknown'}:${req.path}`;
+    const key = `${getClientIp(req)}:${req.path}`;
     const now = Date.now();
     let bucket = rateBuckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
