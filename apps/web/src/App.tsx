@@ -29,23 +29,56 @@ async function api(path: string, token: string, init: RequestInit = {}) {
   return body;
 }
 
-function foodImageFor(value: string) {
-  const text = value.toLowerCase();
-  const image = /south indian|dosa|idli|uttapam|sambar/.test(text)
-    ? 'photo-1589302168068-964664d93dc0'
-    : /north indian|curry|paneer|biryani|thali/.test(text)
-      ? 'photo-1565557623262-b51c2513a641'
-      : /pizza|italian|pasta/.test(text)
-        ? 'photo- pizza'
-        : /burger|sandwich|fries/.test(text)
-          ? 'photo-1568901346375-23c9450c58cd'
-          : /dessert|cake|sweet|ice cream/.test(text)
-            ? 'photo-1563729784474-d77dbb933a9e'
-            : 'photo-1546069901-ba9599a7e63c';
-  const id = image === 'photo- pizza' ? 'photo-1513104890138-7c749659a591' : image;
-  return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
+type FoodImageKind = 'dish' | 'cuisine';
+
+const FOOD_IMAGES: Array<{ match: RegExp; src: string; label: string }> = [
+  { match: /masala dosa|mysore masala dosa|rava dosa|ghee roast dosa|plain dosa|\bdosa\b/i, src: 'https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=900&q=85', label: 'Masala dosa with chutneys' },
+  { match: /\bidli\b|thatte idli/i, src: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85', label: 'South Indian idli' },
+  { match: /medu vada|\bvada\b|\bvadai\b/i, src: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=85', label: 'Indian vada' },
+  { match: /chicken biryani|mutton biryani|hyderabadi biryani|dum biryani|\bbiryani\b/i, src: 'https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=900&q=85', label: 'Biryani' },
+  { match: /paneer butter masala|paneer makhani|butter paneer/i, src: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=85', label: 'Paneer butter masala' },
+  { match: /shahi paneer|kadai paneer|palak paneer|paneer tikka|\bpaneer\b/i, src: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=85', label: 'Paneer curry' },
+  { match: /butter chicken|chicken tikka masala|chicken curry|\bchicken masala\b/i, src: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85', label: 'Chicken curry' },
+  { match: /gulab jamun|jamun/i, src: 'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?auto=format&fit=crop&w=900&q=85', label: 'Gulab jamun' },
+  { match: /margherita pizza|pizza|calzone/i, src: 'https://images.unsplash.com/photo-1581873372796-635b67ca2008?auto=format&fit=crop&w=900&q=85', label: 'Pizza' },
+  { match: /burger|cheeseburger|hamburger/i, src: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85', label: 'Burger' },
+  { match: /pasta|spaghetti|lasagna|alfredo/i, src: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85', label: 'Pasta' },
+  { match: /hakka noodles|noodles|chow mein|manchurian/i, src: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=85', label: 'Noodles' },
+  { match: /samosa|kachori|pakora|pakoda|bhajiya/i, src: 'https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=900&q=85', label: 'Indian snacks' },
+  { match: /ice cream|gelato|kulfi/i, src: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=900&q=85', label: 'Ice cream' },
+  { match: /cake|cheesecake|brownie|pastry|dessert/i, src: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=900&q=85', label: 'Dessert' },
+  { match: /salad|healthy bowl|poke bowl/i, src: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85', label: 'Fresh salad' }
+];
+
+const CUISINE_IMAGES: Array<{ match: RegExp; src: string; label: string }> = [
+  { match: /south indian|tamil|kerala|andhra|udupi/i, src: 'https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=900&q=85', label: 'South Indian cuisine' },
+  { match: /north indian|punjabi|mughlai|indian/i, src: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=85', label: 'North Indian cuisine' },
+  { match: /biryani|hyderabadi/i, src: 'https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=900&q=85', label: 'Biryani' },
+  { match: /italian|pizza/i, src: 'https://images.unsplash.com/photo-1581873372796-635b67ca2008?auto=format&fit=crop&w=900&q=85', label: 'Italian cuisine' },
+  { match: /burger|american|fast food/i, src: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85', label: 'Fast food' },
+  { match: /chinese|asian|thai|japanese|noodle/i, src: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=85', label: 'Asian cuisine' },
+  { match: /dessert|bakery|sweet|ice cream/i, src: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=900&q=85', label: 'Desserts and bakery' },
+  { match: /healthy|salad|continental/i, src: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85', label: 'Fresh food' }
+];
+
+function foodImageFor(value: string, kind: FoodImageKind = 'dish') {
+  const rules = kind === 'cuisine' ? CUISINE_IMAGES : FOOD_IMAGES;
+  return rules.find(rule => rule.match.test(value)) ?? null;
 }
 
+function FoodImage({ value, kind = 'dish' }: { value: string; kind?: FoodImageKind }) {
+  const image = foodImageFor(value, kind);
+  const [failed, setFailed] = useState(false);
+  if (!image || failed) {
+    return <div className="food-card-image food-image-placeholder" role="img" aria-label={'No verified photo available for ' + value}>
+      <Utensils size={22} />
+      <span>Photo unavailable</span>
+    </div>;
+  }
+  return <div className="food-image-frame">
+    <img className="food-card-image" src={image.src} alt={image.label} loading="lazy" onError={() => setFailed(true)} />
+  </div>;
+}
 
 function followUpPrompts(content: string) {
   const value = content.toLowerCase();
@@ -836,7 +869,7 @@ export default function App() {
                 {menuError && <div className="explorer-error">{menuError}</div>}
                 {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
                   <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
-                    <img className="food-card-image" src={foodImageFor(dish.name)} alt={dish.name} loading="lazy" /><div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
+                    <FoodImage value={dish.name} /><div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{dish.name}</h3><p>{dish.jainFriendly ? 'Jain-friendly · ' : ''}Spice {dish.spiceLevel}/5 · {dish.prepMinutes} min</p>
                     {dish.allergens?.length > 0 && <small>Contains: {dish.allergens.join(', ')}</small>}
                     <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
@@ -858,7 +891,7 @@ export default function App() {
                 {restaurantError && <div className="explorer-error">{restaurantError}</div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <div className="restaurant-grid">{restaurants.filter(r => `${r.name} ${r.cuisine}`.toLowerCase().includes(restaurantQuery.toLowerCase())).map(restaurant => <article className="restaurant-card" key={restaurant.id}>
-                    <img className="food-card-image" src={foodImageFor(restaurant.cuisine)} alt={restaurant.cuisine + ' food'} loading="lazy" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
+                    <FoodImage value={restaurant.cuisine} kind="cuisine" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
                     <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
