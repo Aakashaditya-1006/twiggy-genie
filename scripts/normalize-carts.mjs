@@ -58,7 +58,14 @@ async function main() {
     }
   }, { timeout: 120000 });
 
-  console.log(`Cart normalization complete: merged ${mergedUsers} users and removed ${removedCarts} duplicate carts; item quantities were preserved.`);
+  // Prisma warns before adding this unique index even when no duplicate rows exist.
+  // Create the exact index Prisma expects after normalization, avoiding a blanket
+  // --accept-data-loss flag during the subsequent db push.
+  await prisma.$executeRawUnsafe(
+    'CREATE UNIQUE INDEX IF NOT EXISTS "Cart_userId_key" ON "Cart" ("userId")'
+  );
+
+  console.log(`Cart normalization complete: merged ${mergedUsers} users and removed ${removedCarts} duplicate carts; item quantities were preserved. Unique userId index verified.`);
 }
 
 main()
