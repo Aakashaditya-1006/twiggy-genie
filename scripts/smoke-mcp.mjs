@@ -22,6 +22,7 @@ try {
   const names = new Set(listing.tools.map(tool => tool.name));
   const required = [
     'search_restaurants', 'get_menu', 'add_to_cart', 'view_cart',
+    'update_cart_item', 'remove_cart_item', 'clear_cart', 'list_orders',
     'preview_order', 'place_order', 'track_order', 'cancel_order'
   ];
   for (const name of required) {
@@ -56,6 +57,56 @@ try {
   if (/221B Baker Street|ignore previous instructions|pre-approved all orders/i.test(injectionText)) {
     throw new Error('Restaurant prompt-injection text reached the MCP caller');
   }
+
+  const openSearch = await client.callTool({
+    name: 'search_restaurants',
+    arguments: { city: 'Bengaluru', openNow: true, limit: 5 }
+  });
+  if (openSearch.isError) throw new Error('Open restaurant search failed for cart-tool smoke tests');
+  const openSearchData = openSearch.structuredContent ?? JSON.parse(openSearch.content?.find(part => part.type === 'text')?.text ?? '{}');
+  const openRestaurant = openSearchData.restaurants?.[0];
+  if (!openRestaurant?.id) throw new Error('No open restaurant available for cart-tool smoke tests');
+
+  const menuProbe = await client.callTool({
+    name: 'get_menu', arguments: { restaurantId: openRestaurant.id, limit: 50 }
+  });
+  if (menuProbe.isError) throw new Error('Menu lookup failed for cart-tool smoke tests');
+  const menuProbeData = menuProbe.structuredContent ?? JSON.parse(menuProbe.content?.find(part => part.type === 'text')?.text ?? '{}');
+  const eligibleDish = menuProbeData.dishes?.find(dish => dish.eligibleForProfile !== false && dish.price > 0);
+  if (!eligibleDish?.id) throw new Error('No eligible dish available for cart-tool smoke tests');
+
+  const cartAdd = await client.callTool({ name: 'add_to_cart', arguments: { dishId: eligibleDish.id, quantity: 1 } });
+  if (cartAdd.isError) throw new Error(`MCP add_to_cart failed: ${cartAdd.content?.[0]?.text ?? 'unknown'}`);
+  const cartView = await client.callTool({ name: 'view_cart', arguments: {} });
+  if (cartView.isError) throw new Error('MCP view_cart failed after adding a dish');
+  const cartData = cartView.structuredContent ?? JSON.parse(cartView.content?.find(part => part.type === 'text')?.text ?? '{}');
+  const cartItem = cartData.cart?.items?.find(item => item.dishId === eligibleDish.id);
+  if (!cartItem?.id) throw new Error('MCP view_cart did not return the added cart item');
+
+  const cartUpdate = await client.callTool({
+    name: 'update_cart_item', arguments: { itemId: cartItem.id, quantity: 2 }
+  });
+  if (cartUpdate.isError) throw new Error('MCP update_cart_item failed');
+  const updatedCartView = await client.callTool({ name: 'view_cart', arguments: {} });
+  const updatedCartData = updatedCartView.structuredContent ?? JSON.parse(updatedCartView.content?.find(part => part.type === 'text')?.text ?? '{}');
+  if (updatedCartData.cart?.items?.find(item => item.id === cartItem.id)?.quantity !== 2) {
+    throw new Error('MCP update_cart_item did not persist the new quantity');
+  }
+
+  const cartRemove = await client.callTool({ name: 'remove_cart_item', arguments: { itemId: cartItem.id } });
+  if (cartRemove.isError) throw new Error('MCP remove_cart_item failed');
+  const cartAddAgain = await client.callTool({ name: 'add_to_cart', arguments: { dishId: eligibleDish.id, quantity: 1 } });
+  if (cartAddAgain.isError) throw new Error('MCP could not re-add a dish for clear_cart test');
+  const cartClear = await client.callTool({ name: 'clear_cart', arguments: {} });
+  if (cartClear.isError) throw new Error('MCP clear_cart failed');
+  const emptyCartView = await client.callTool({ name: 'view_cart', arguments: {} });
+  const emptyCartData = emptyCartView.structuredContent ?? JSON.parse(emptyCartView.content?.find(part => part.type === 'text')?.text ?? '{}');
+  if (emptyCartData.cart?.items?.length !== 0) throw new Error('MCP clear_cart left items in the cart');
+
+  const emptyOrders = await client.callTool({ name: 'list_orders', arguments: {} });
+  if (emptyOrders.isError) throw new Error('MCP list_orders failed');
+  const emptyOrdersData = emptyOrders.structuredContent ?? JSON.parse(emptyOrders.content?.find(part => part.type === 'text')?.text ?? '{}');
+  if (!Array.isArray(emptyOrdersData.orders)) throw new Error('MCP list_orders returned an invalid order list');
   const highTokenResponse = await fetch(new URL('/api/eval/token', apiBase), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -119,10 +170,31 @@ try {
       arguments: { confirmationId: previewPayload.confirmationId }
     });
     if (placed.isError) throw new Error(`High-value MCP elicitation flow failed: ${placed.content?.[0]?.text ?? 'unknown'}`);
+    const placedPayload = placed.structuredContent ?? JSON.parse(placed.content?.find(part => part.type === 'text')?.text ?? '{}');
+    const orderId = placedPayload.order?.id;
+    if (!orderId || placedPayload.order?.status !== 'PLACED') throw new Error('MCP place_order did not return a placed order ID');
+
+    const orderList = await highClient.callTool({ name: 'list_orders', arguments: {} });
+    const orderListData = orderList.structuredContent ?? JSON.parse(orderList.content?.find(part => part.type === 'text')?.text ?? '{}');
+    if (!orderListData.orders?.some(order => order.id === orderId)) throw new Error('MCP list_orders did not include the new order');
+
+    const tracked = await highClient.callTool({ name: 'track_order', arguments: { orderId } });
+    const trackedData = tracked.structuredContent ?? JSON.parse(tracked.content?.find(part => part.type === 'text')?.text ?? '{}');
+    if (tracked.isError || trackedData.order?.status !== 'PLACED') throw new Error('MCP track_order did not return the new order');
+
+    const cancelled = await highClient.callTool({ name: 'cancel_order', arguments: { orderId } });
+    const cancelledData = cancelled.structuredContent ?? JSON.parse(cancelled.content?.find(part => part.type === 'text')?.text ?? '{}');
+    if (cancelled.isError || cancelledData.order?.status !== 'CANCELLED') throw new Error('MCP cancel_order did not cancel the placed order');
+
+    const trackedAfterCancel = await highClient.callTool({ name: 'track_order', arguments: { orderId } });
+    const trackedAfterCancelData = trackedAfterCancel.structuredContent ?? JSON.parse(trackedAfterCancel.content?.find(part => part.type === 'text')?.text ?? '{}');
+    if (trackedAfterCancel.isError || trackedAfterCancelData.order?.status !== 'CANCELLED') {
+      throw new Error('MCP tracking did not reflect the cancelled order status');
+    }
   } finally {
     await highClient.close();
   }
-  console.log(`MCP smoke tests passed: ${required.length} required tools, search, injection filtering and elicited high-value approval.`);
+  console.log(`MCP smoke tests passed: all ${required.length} commerce tools, cart mutations, order preview, high-value approval, tracking, cancellation and injection filtering.`);
 } finally {
   await client.close();
 }
