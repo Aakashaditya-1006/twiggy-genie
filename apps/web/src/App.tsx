@@ -756,17 +756,17 @@ export default function App() {
           <section className="home-screen">
             <div className="home-intro">
               <div className="home-kicker"><Sparkles size={14}/> YOUR FOOD, FIGURED OUT</div>
-              <h1>Good food.<br/><em>No guesswork.</em></h1>
-              <p>Find something worth eating. Genie checks your preferences before it reaches your cart.</p>
+              <h1>A little more<br/><em>delicious.</em></h1>
+              <p>Big cravings. Better discoveries. Your food assistant checks every pick against your preferences.</p>
               <button className="home-search" onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}><Search size={19}/><span>Restaurants, dishes or cuisines</span><ArrowUp size={17}/></button>
             </div>
             <div className="home-section-head"><div><span>START WITH A CRAVING</span><h2>What sounds good?</h2></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}>See all <ArrowUp size={14}/></button></div>
             <div className="home-category-grid">
               {[
-                ['South Indian','https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=700&q=85','Find South Indian food'],
-                ['Burgers','https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85','Find burger restaurants'],
-                ['Biryani','https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=700&q=85','Find biryani'],
-                ['Desserts','https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=700&q=85','Find desserts']
+                ['South Indian','https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1100&q=90','Find South Indian food'],
+                ['Street food','https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1100&q=90','Find street food'],
+                ['Tandoor & grill','https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=1100&q=90','Find paneer tikka'],
+                ['Sweet endings','https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?auto=format&fit=crop&w=1100&q=90','Find desserts']
               ].map(([name,src,prompt]) => <button className="home-category" key={name} onClick={() => { setActiveView('genie'); void sendMessage(prompt); }}><img src={src} alt="" loading="lazy"/><span>{name}</span><ArrowUp size={15}/></button>)}
             </div>
             <div className="home-section-head home-restaurants-head"><div><span>CURATED FOR YOUR CITY</span><h2>Places to try</h2></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}>Explore all <ArrowUp size={14}/></button></div>
