@@ -27,6 +27,9 @@ try {
   for (const name of required) {
     if (!names.has(name)) throw new Error(`MCP tool missing: ${name}`);
   }
+  for (const name of listing.tools) {
+    if (!name.outputSchema) throw new Error(`MCP tool is missing an output schema: ${name.name}`);
+  }
   const searchSchema = listing.tools.find(tool => tool.name === 'search_restaurants')?.inputSchema;
   if (!searchSchema?.properties?.maxEtaMinutes) throw new Error('MCP restaurant search is missing maxEtaMinutes');
 
