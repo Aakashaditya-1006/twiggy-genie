@@ -2708,3 +2708,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion: reduce) {
   .chat-main-v2 *, .side-panel { transition: none !important; }
 }
+
+/* Product completeness: discovery pagination and order tracking feedback. */
+.restaurant-pagination {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:18px 2px 8px; color:#777d73; font-size:12px;
+}
+.restaurant-pagination > div { display:flex; gap:8px; }
+.restaurant-pagination .outline-button { min-height:36px; padding:0 13px; }
+.restaurant-pagination .outline-button:disabled { opacity:.42; cursor:not-allowed; }
+.tracking-live-indicator {
+  display:inline-flex; align-items:center; gap:6px; color:#587d4e;
+  font-size:11px; font-weight:600;
+}
+.tracking-live-indicator::before {
+  content:""; width:7px; height:7px; border-radius:50%; background:#79a96a;
+  box-shadow:0 0 0 3px #79a96a22;
+}
+@media (max-width:600px) {
+  .restaurant-pagination { align-items:flex-start; flex-direction:column; }
+  .restaurant-pagination > div { width:100%; }
+  .restaurant-pagination .outline-button { flex:1; }
+}
