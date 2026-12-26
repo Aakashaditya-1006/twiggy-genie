@@ -195,6 +195,9 @@ export default function App() {
   const [profileError, setProfileError] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [guidedCuisine, setGuidedCuisine] = useState('Any cuisine');
+  const [guidedMood, setGuidedMood] = useState('Any spice');
+  const [guidedBudget, setGuidedBudget] = useState('No cap');
   const [toolHistory, setToolHistory] = useState<ToolHistory[]>([]);
   const [toolEvents, setToolEvents] = useState<ToolEvent[]>([]);
   const [cart, setCart] = useState<Cart | null>(null);
@@ -564,6 +567,15 @@ export default function App() {
     if (explorerOpen && profile) void loadRestaurants();
   }, [explorerOpen, profile?.city, profile?.diet]);
 
+  function sendGuidedRequest() {
+    const parts = ['Find restaurants and dishes that match my saved food preferences'];
+    if (guidedCuisine !== 'Any cuisine') parts.push('prefer ' + guidedCuisine + ' cuisine');
+    if (guidedMood !== 'Any spice') parts.push(guidedMood === 'Mild' ? 'with mild spice levels' : 'with spicy dishes');
+    if (guidedBudget !== 'No cap') parts.push('under ₹' + guidedBudget);
+    parts.push('show me suitable options; do not add anything to my cart yet');
+    void sendMessage(parts.join(', ') + '.');
+  }
+
   async function sendMessage(text = draft) {
     const value = text.trim();
     if (!value || !token || busy) return;
@@ -802,6 +814,15 @@ export default function App() {
             </div>
           )}
           <div className="composer-wrap">
+            <div className="guided-request" aria-label="Build a food request">
+              <div className="guided-request-heading"><span>BUILD YOUR REQUEST</span><small>Choose a few preferences</small></div>
+              <div className="guided-controls">
+                <label><span>Cuisine</span><select value={guidedCuisine} onChange={e => setGuidedCuisine(e.target.value)} disabled={busy}><option>Any cuisine</option><option>South Indian</option><option>North Indian</option><option>Chinese</option><option>Italian</option><option>Thai</option><option>Continental</option></select></label>
+                <label><span>Spice</span><select value={guidedMood} onChange={e => setGuidedMood(e.target.value)} disabled={busy}><option>Any spice</option><option>Mild</option><option>Spicy</option></select></label>
+                <label><span>Budget</span><select value={guidedBudget} onChange={e => setGuidedBudget(e.target.value)} disabled={busy}><option>No cap</option><option value="200">₹200</option><option value="300">₹300</option><option value="500">₹500</option><option value="800">₹800</option><option value="1000">₹1,000</option></select></label>
+                <button type="button" className="guided-find-button" disabled={busy} onClick={sendGuidedRequest}>Find food <ArrowUp size={13} /></button>
+              </div>
+            </div>
             <div className="quick-picks" aria-label="Quick food requests">
               <span>Try:</span>
               {[
