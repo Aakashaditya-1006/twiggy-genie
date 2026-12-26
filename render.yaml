@@ -10,9 +10,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: twiggy-db-oregon
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: OPENAI_API_KEY
@@ -52,6 +50,8 @@ services:
           name: twiggy-api
           type: web
           envVarKey: RENDER_EXTERNAL_URL
+      - key: CORS_ORIGIN
+        sync: false
 
   - type: web
     name: twiggy-web
