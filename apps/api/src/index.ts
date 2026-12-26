@@ -1245,10 +1245,9 @@ app.post('/api/chat', rateLimit(20, 60_000), authenticate, async (req: AuthReque
         if (isHighValue && approvalsAfterPreview.filter(message => isExplicitApproval(message.content)).length < 2) {
           answer = 'This order exceeds ₹2,000 and requires a second separate approval. Please review the preview and confirm once more.';
         } else {
-          const result = await runFallbackTool('place_order', {
-            confirmationId: latestPreview.confirmationId,
-            ...(isHighValue ? { highValueApproval: true } : {})
-          });
+          allowHighValueElicitation = isHighValue;
+          const result = await runFallbackTool('place_order', { confirmationId: latestPreview.confirmationId });
+          allowHighValueElicitation = false;
           answer = result.isError ? 'Order placement was blocked: ' + String((result.payload as any)?.error ?? 'request failed') :
             'Order placed successfully. Order ID: ' + String((result.payload as any)?.order?.id ?? 'returned by the order service') + '.';
         }
