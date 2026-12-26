@@ -444,6 +444,19 @@ export default function App() {
     const nextMessages = [...messagesRef.current, { role: 'user' as const, content: value }, { role: 'assistant' as const, content: '' }];
     messagesRef.current = nextMessages;
     setMessages(nextMessages);
+    const requestMessages = nextMessages.slice(0, -1);
+    const removedMessageCount = Math.max(0, requestMessages.length - 20);
+    const removedUserCount = requestMessages.slice(0, removedMessageCount).filter(message => message.role === 'user').length;
+    const requestToolHistory = removedMessageCount > 0
+      ? toolHistoryRef.current.map(entry => ({
+          ...entry,
+          userMessageCountAtCall: Math.max(0, entry.userMessageCountAtCall - removedUserCount)
+        }))
+      : toolHistoryRef.current;
+    if (removedMessageCount > 0) {
+      toolHistoryRef.current = requestToolHistory;
+      setToolHistory(requestToolHistory);
+    }
     setBusy(true);
     const eventIds = new Map<string, string>();
 
@@ -451,7 +464,7 @@ export default function App() {
       const response = await fetch(`${API}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ messages: nextMessages.slice(0, -1), toolHistory: toolHistoryRef.current })
+        body: JSON.stringify({ messages: requestMessages.slice(-20), toolHistory: requestToolHistory })
       });
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({}));
