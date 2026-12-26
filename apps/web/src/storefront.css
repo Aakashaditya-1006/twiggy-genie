@@ -2163,3 +2163,166 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .chat-main-v2 .genie-prompt-grid { grid-template-columns: 1fr !important; }
   .chat-main-v2 .guided-controls { grid-template-columns: 1fr 1fr !important; }
 }
+
+
+/* Clean balanced Genie workspace — keep Twiggy's own visual identity */
+@media (min-width: 1100px) {
+  .workspace {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px) !important;
+    gap: 22px !important;
+    padding: 18px clamp(22px, 2.4vw, 42px) 24px !important;
+    align-items: stretch !important;
+  }
+  .chat-column-v2 {
+    grid-template-columns: 224px minmax(0, 1fr) !important;
+    gap: 18px !important;
+    height: calc(100vh - 108px) !important;
+    min-height: 650px !important;
+    padding: 0 !important;
+  }
+  .chat-sessions-panel {
+    border-radius: 18px !important;
+    padding: 18px 13px !important;
+    background: #f8f9f3 !important;
+    box-shadow: none !important;
+  }
+  .chat-main-v2 {
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+    gap: 12px !important;
+  }
+  .chat-main-v2 .conversation-head {
+    display: flex !important;
+    padding: 8px 4px 12px !important;
+    border-bottom: 1px solid #e5e9df !important;
+  }
+  .chat-main-v2 .conversation-head h2 {
+    font-size: 22px !important;
+    font-weight: 750 !important;
+  }
+  .chat-main-v2 .chat-scroll {
+    border: 1px solid #e7eae2 !important;
+    border-radius: 18px !important;
+    background: #fbfcf8 !important;
+    box-shadow: none !important;
+    padding: clamp(20px, 2vw, 30px) !important;
+  }
+  .chat-main-v2 .genie-welcome {
+    width: min(100%, 980px) !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(330px, .9fr) !important;
+    align-items: center !important;
+    column-gap: clamp(22px, 3vw, 42px) !important;
+    row-gap: 20px !important;
+    padding: clamp(24px, 3vw, 42px) 0 !important;
+  }
+  .chat-main-v2 .genie-welcome-copy {
+    text-align: left !important;
+    margin: 0 !important;
+    max-width: 540px !important;
+  }
+  .chat-main-v2 .genie-welcome-copy h1 {
+    font-size: clamp(40px, 3.5vw, 56px) !important;
+    line-height: 1.04 !important;
+    margin: 16px 0 14px !important;
+  }
+  .chat-main-v2 .genie-welcome-copy p {
+    margin: 0 !important;
+    font-size: 14px !important;
+    line-height: 1.7 !important;
+  }
+  .chat-main-v2 .genie-prompt-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .chat-main-v2 .genie-prompt-grid button {
+    min-height: 112px !important;
+    padding: 14px !important;
+    grid-template-columns: 36px minmax(0,1fr) !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 10px !important;
+    border-radius: 13px !important;
+    box-shadow: none !important;
+  }
+  .chat-main-v2 .genie-prompt-icon {
+    width: 34px !important;
+    height: 34px !important;
+    grid-row: 1 / span 2 !important;
+  }
+  .chat-main-v2 .genie-prompt-grid strong { font-size: 12px !important; line-height: 1.35 !important; }
+  .chat-main-v2 .genie-prompt-grid small { font-size: 10px !important; line-height: 1.45 !important; }
+  .chat-main-v2 .genie-prompt-grid button > svg { display: none !important; }
+  .chat-main-v2 .genie-trust-strip {
+    grid-column: 1 / -1 !important;
+    justify-content: flex-start !important;
+    margin: 0 !important;
+    padding-top: 15px !important;
+    border-top: 1px solid #e8ebe4 !important;
+    font-size: 9px !important;
+  }
+  .chat-main-v2 .composer-wrap {
+    padding: 13px 16px 10px !important;
+    gap: 9px !important;
+    border-radius: 17px !important;
+    box-shadow: 0 5px 20px #203d2808 !important;
+  }
+  .chat-main-v2 .guided-request {
+    margin: 0 !important;
+    padding: 0 0 9px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #edf0e9 !important;
+    background: transparent !important;
+  }
+  .chat-main-v2 .guided-request-heading { margin-bottom: 8px !important; }
+  .chat-main-v2 .guided-controls { grid-template-columns: repeat(3, minmax(0, 1fr)) auto !important; gap: 9px !important; }
+  .chat-main-v2 .guided-controls label > span { font-size: 10px !important; }
+  .chat-main-v2 .guided-controls select { min-height: 38px !important; font-size: 11px !important; }
+  .chat-main-v2 .guided-find-button { min-height: 38px !important; font-size: 11px !important; }
+  .chat-main-v2 .quick-picks { display: none !important; }
+  .chat-main-v2 .composer { min-height: 58px !important; border-radius: 13px !important; box-shadow: none !important; }
+  .chat-main-v2 .composer textarea { font-size: 14px !important; }
+  .chat-main-v2 .composer-foot { font-size: 9px !important; }
+  .side-panel {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    width: auto !important;
+    height: calc(100vh - 108px) !important;
+    min-height: 650px !important;
+    border: 1px solid #e3e8de !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+  }
+  .side-head { padding: 20px !important; }
+}
+@media (min-width: 1100px) and (max-width: 1350px) {
+  .workspace { grid-template-columns: minmax(0,1fr) 300px !important; gap: 16px !important; padding-inline: 18px !important; }
+  .chat-column-v2 { grid-template-columns: 196px minmax(0,1fr) !important; gap: 13px !important; }
+  .chat-main-v2 .genie-welcome { grid-template-columns: 1fr !important; gap: 20px !important; }
+  .chat-main-v2 .genie-welcome-copy { max-width: 720px !important; }
+  .chat-main-v2 .genie-welcome-copy h1 { font-size: 44px !important; }
+  .chat-main-v2 .genie-prompt-grid { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+  .chat-main-v2 .genie-prompt-grid button { min-height: 100px !important; }
+}
+@media (max-width: 1099px) {
+  .chat-column-v2 { padding: 14px !important; }
+  .chat-main-v2 .conversation-head { display: flex !important; }
+  .chat-main-v2 .genie-welcome { width: min(100%, 850px) !important; }
+  .chat-main-v2 .genie-welcome-copy { text-align: center !important; }
+  .chat-main-v2 .genie-prompt-grid button { min-height: 94px !important; }
+}
+@media (max-width: 720px) {
+  .chat-main-v2 .conversation-head { align-items: flex-start !important; }
+  .chat-main-v2 .conversation-meta { flex-wrap: wrap !important; justify-content: flex-end !important; }
+  .chat-main-v2 .genie-prompt-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .chat-main-v2 .guided-controls { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .chat-main-v2 .guided-controls label:nth-child(3) { display: flex !important; }
+}
+@media (max-width: 480px) {
+  .chat-main-v2 .genie-prompt-grid { grid-template-columns: 1fr !important; }
+  .chat-main-v2 .genie-welcome-copy h1 { font-size: 36px !important; }
+}
