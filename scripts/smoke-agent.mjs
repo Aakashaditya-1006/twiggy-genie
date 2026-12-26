@@ -39,12 +39,12 @@ while (true) {
   streamText += decoder.decode(value, { stream: true });
 }
 
-const events = streamText.split(/\\r?\\n\\r?\\n/).map(block => {
-  const eventLine = block.split(/\\r?\\n/).find(line => line.startsWith('event:'));
-  const dataLines = block.split(/\\r?\\n/).filter(line => line.startsWith('data:'));
+const events = streamText.split(/\r?\n\r?\n/).map(block => {
+  const eventLine = block.split(/\r?\n/).find(line => line.startsWith('event:'));
+  const dataLines = block.split(/\r?\n/).filter(line => line.startsWith('data:'));
   if (!eventLine || dataLines.length === 0) return null;
   const event = eventLine.slice('event:'.length).trim();
-  const raw = dataLines.map(line => line.slice('data:'.length).trim()).join('\\n');
+  const raw = dataLines.map(line => line.slice('data:'.length).trim()).join('\n');
   try { return { event, data: JSON.parse(raw) }; } catch { return null; }
 }).filter(Boolean);
 
