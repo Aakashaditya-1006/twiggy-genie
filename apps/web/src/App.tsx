@@ -1005,14 +1005,17 @@ export default function App() {
                             const eligible = item.eligibleForProfile !== false;
                             const allergens = Array.isArray(item.allergens) ? item.allergens : [];
                             return <article className="genie-result-card" key={id}>
+                              <FoodImage value={isRestaurant ? (item.cuisine ?? item.name ?? '') : (item.name ?? item.dishName ?? '')} kind={isRestaurant ? 'cuisine' : 'dish'} />
                               <div className="genie-result-card-copy">
                                 <strong>{item.name ?? item.dishName ?? 'Unnamed result'}</strong>
                                 <span>{isRestaurant ? [item.cuisine, item.priceBand != null ? 'Price band ' + item.priceBand : null].filter(Boolean).join(' · ') : [item.vegType, item.spiceLevel != null ? 'Spice ' + item.spiceLevel + '/5' : null].filter(Boolean).join(' · ')}</span>
                                 <div className="genie-result-meta">
                                   {isRestaurant && item.rating != null && <span>★ {item.rating}</span>}
                                   {!isRestaurant && item.price != null && <span>₹{item.price}</span>}
+                                  {!isRestaurant && item.jainFriendly === true && <span>Jain friendly</span>}
+                                  {isRestaurant && item.distanceKm != null && <span>{Number(item.distanceKm).toFixed(1)} km</span>}
                                   {isRestaurant && item.isOpen != null && <span>{item.isOpen ? 'Dataset-listed open' : 'Dataset-listed closed'}</span>}
-                                  {!isRestaurant && item.prepTimeMinutes != null && <span>{item.prepTimeMinutes} min prep</span>}
+                                  {!isRestaurant && item.prepMinutes != null && <span>{item.prepMinutes} min prep</span>}
                                   {!isRestaurant && <span className={eligible ? 'genie-safe' : 'genie-blocked'}>{eligible ? 'Profile eligible' : 'Not eligible'}</span>}
                                 </div>
                                 {!isRestaurant && allergens.length > 0 && <small className="genie-allergen-line">Contains: {allergens.join(', ')}</small>}
