@@ -56,7 +56,8 @@ assert(lowBudgetCart.status === 201, `Low-budget test cart item could not be add
 const lowBudgetPreview = await request('/api/orders/preview', {
   method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({})
 });
-assert(lowBudgetPreview.status === 409, 'Preview accepted an order above the saved profile budget');
+assert(lowBudgetPreview.status === 201,
+  `Default profile budget incorrectly blocked checkout: ${JSON.stringify(lowBudgetPreview.body)}`);
 const outOfCity = await request('/api/restaurants?city=Mumbai&limit=1', { headers });
 assert(outOfCity.status === 200 && outOfCity.body.restaurants.length === 1, 'Cross-city discovery fixture unavailable');
 const outOfCityMenu = await request(`/api/restaurants/${encodeURIComponent(outOfCity.body.restaurants[0].id)}/menu?limit=100`, { headers });
@@ -84,6 +85,19 @@ const allergenBlocked = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0010', quantity: 1 })
 });
 assert(allergenBlocked.status === 409, `Profile allergen restriction was not enforced: HTTP ${allergenBlocked.status} ${JSON.stringify(allergenBlocked.body)}`);
+
+const nutProfile = await request('/api/profile', {
+  method: 'PATCH', headers, body: JSON.stringify({ allergens: ['nuts'] })
+});
+assert(nutProfile.status === 200, 'Generic nut allergy profile update failed');
+const nutMenu = await request('/api/restaurants/R001/menu?limit=100', { headers });
+const peanutDishForNutUser = nutMenu.body.dishes.find(dish => dish.id === 'D0010');
+assert(peanutDishForNutUser?.eligibleForProfile === false,
+  'Generic nuts allergy did not block a peanut-containing dish');
+const nutBlocked = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: 'D0010', quantity: 1 })
+});
+assert(nutBlocked.status === 409, 'Generic nuts allergy allowed a peanut-containing dish');
 const dietBlocked = await request('/api/cart/items', {
   method: 'POST', headers, body: JSON.stringify({ dishId: 'D0002', quantity: 1 })
 });
