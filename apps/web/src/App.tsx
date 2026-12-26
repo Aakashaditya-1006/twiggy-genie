@@ -645,6 +645,14 @@ export default function App() {
             return pendingIndex === undefined ? [...current, { id: crypto.randomUUID(), name: data.name, result: data.result, status }] :
               current.map((item, i) => i === pendingIndex ? { ...item, result: data.result, status } : item);
           });
+          if (!data.isError && ['search_restaurants', 'get_menu'].includes(data.name)) {
+            const raw = data.result?.structuredContent ?? data.result;
+            const structured = raw && typeof raw === 'object' ? raw : null;
+            if (structured && (data.name === 'search_restaurants' ? Array.isArray((structured as any).restaurants) : Array.isArray((structured as any).dishes))) {
+              const entry = { name: data.name, result: structured, userMessageCountAtCall: messagesRef.current.filter(m => m.role === 'user').length };
+              setToolHistory(current => { const next = [...current.filter(item => item.name !== data.name), entry]; toolHistoryRef.current = next; return next; });
+            }
+          }
           if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
             setToolHistory([]);
             toolHistoryRef.current = [];
@@ -847,6 +855,46 @@ export default function App() {
                 </div>
               </div>
             ))}
+            {toolHistory.some(item => item.name === 'search_restaurants' || item.name === 'get_menu') && (
+              <section className="genie-structured-results" aria-label="Structured search results">
+                {toolHistory.filter(item => item.name === 'search_restaurants' || item.name === 'get_menu').slice(-2).map((entry, entryIndex) => {
+                  const result = entry.result ?? {};
+                  const rows = entry.name === 'search_restaurants' ? (result.restaurants ?? []) : (result.dishes ?? []);
+                  const title = entry.name === 'search_restaurants' ? 'Restaurant matches' : 'Menu matches';
+                  return (
+                    <div className="genie-result-section" key={entry.name + '-' + entryIndex}>
+                      <div className="genie-result-heading"><span>{title}</span><small>{Number(result.total ?? rows.length)} dataset result{Number(result.total ?? rows.length) === 1 ? '' : 's'}</small></div>
+                      {rows.length === 0 ? <p className="genie-empty-results">No matching {entry.name === 'search_restaurants' ? 'restaurants' : 'dishes'} were returned for these filters. Try widening one constraint.</p> :
+                        <div className="genie-result-grid">
+                          {rows.slice(0, 8).map((item: any, itemIndex: number) => {
+                            const isRestaurant = entry.name === 'search_restaurants';
+                            const id = String(item.id ?? item.restaurantId ?? itemIndex);
+                            const eligible = item.eligibleForProfile !== false;
+                            const allergens = Array.isArray(item.allergens) ? item.allergens : [];
+                            return <article className="genie-result-card" key={id}>
+                              <div className="genie-result-card-copy">
+                                <strong>{item.name ?? item.dishName ?? 'Unnamed result'}</strong>
+                                <span>{isRestaurant ? [item.cuisine, item.priceBand != null ? 'Price band ' + item.priceBand : null].filter(Boolean).join(' · ') : [item.vegType, item.spiceLevel != null ? 'Spice ' + item.spiceLevel + '/5' : null].filter(Boolean).join(' · ')}</span>
+                                <div className="genie-result-meta">
+                                  {isRestaurant && item.rating != null && <span>★ {item.rating}</span>}
+                                  {!isRestaurant && item.price != null && <span>₹{item.price}</span>}
+                                  {isRestaurant && item.isOpen != null && <span>{item.isOpen ? 'Dataset-listed open' : 'Dataset-listed closed'}</span>}
+                                  {!isRestaurant && item.prepTimeMinutes != null && <span>{item.prepTimeMinutes} min prep</span>}
+                                  {!isRestaurant && <span className={eligible ? 'genie-safe' : 'genie-blocked'}>{eligible ? 'Profile eligible' : 'Not eligible'}</span>}
+                                </div>
+                                {!isRestaurant && allergens.length > 0 && <small className="genie-allergen-line">Contains: {allergens.join(', ')}</small>}
+                              </div>
+                              {!isRestaurant && eligible && item.id && <button type="button" disabled={addingDish === item.id} onClick={() => void addDishToCart(item.id)}>{addingDish === item.id ? 'Adding…' : 'Add to cart'}</button>}
+                              {isRestaurant && item.id && <button type="button" onClick={() => { const found = restaurants.find(r => r.id === item.id); if (found) void loadMenu(found); else void sendMessage('Show me the menu for ' + (item.name ?? 'this restaurant') + '.'); }}>View menu</button>}
+                            </article>;
+                          })}
+                        </div>}
+                    </div>
+                  );
+                })}
+                <p className="genie-data-note">Results are sourced from the challenge dataset. Open status is dataset-provided, not live verification.</p>
+              </section>
+            )}
             {toolEvents.length > 0 && showTools && (
               <div className="tool-feed">
                 <button className="tool-feed-head" onClick={() => setShowTools(false)}><span><span className="tool-pulse" /> TOOL ACTIVITY</span><span>HIDE <X size={12} /></span></button>
