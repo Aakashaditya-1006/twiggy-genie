@@ -648,6 +648,11 @@ export default function App() {
                     <span className={`tool-status ${event.status}`}>{event.status === 'running' ? <LoaderCircle size={13} className="spin" /> : event.status === 'success' ? <Check size={13} /> : <X size={13} />}</span>
                     <span className="tool-name">{event.name}</span>
                     <span className="tool-state">{event.status === 'running' ? 'RUNNING' : event.status.toUpperCase()}</span>
+                    <details className="tool-detail">
+                      <summary>Details</summary>
+                      {event.arguments && <pre><strong>INPUT</strong>{'\n'}{JSON.stringify(event.arguments, null, 2)}</pre>}
+                      {event.result !== undefined && <pre><strong>OUTPUT</strong>{'\n'}{JSON.stringify(event.result, null, 2)}</pre>}
+                    </details>
                   </div>
                 ))}
               </div>

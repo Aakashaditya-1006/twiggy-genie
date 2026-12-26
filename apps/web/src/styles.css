@@ -158,3 +158,37 @@
 .favorite-row small{font-size:10px;color:#899482}
 .favorite-row button{width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;border:1px solid #714a4a;border-radius:7px;background:#2a1c1c;color:#e8a0a0;cursor:pointer}
 @media(max-width:480px){.side-tabs button{font-size:9px;gap:4px}.side-tabs button svg{width:12px}}
+
+
+.tool-detail {
+  grid-column: 2 / -1;
+  min-width: 0;
+  margin-top: 4px;
+  color: var(--muted, #777);
+  font-size: 11px;
+}
+.tool-detail summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--muted, #777);
+  user-select: none;
+}
+.tool-detail pre {
+  max-height: 180px;
+  overflow: auto;
+  margin: 7px 0 4px;
+  padding: 9px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 7px;
+  background: var(--surface, #f7f7f7);
+  color: var(--text, #222);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 10px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.tool-detail pre strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
