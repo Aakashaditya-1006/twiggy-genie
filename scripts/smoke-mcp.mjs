@@ -74,8 +74,31 @@ try {
   });
   try {
     await highClient.connect(highTransport);
-    const add = await highClient.callTool({ name: 'add_to_cart', arguments: { dishId: 'D0001', quantity: 6 } });
-    if (add.isError) throw new Error(`High-value test cart add failed: ${add.content?.[0]?.text ?? 'unknown'}`);
+    const search = await highClient.callTool({
+      name: 'search_restaurants', arguments: { city: 'Bengaluru', openNow: true, limit: 10 }
+    });
+    if (search.isError) throw new Error(`High-value restaurant search failed: ${search.content?.[0]?.text ?? 'unknown'}`);
+    const searchData = search.structuredContent ?? JSON.parse(search.content?.find(part => part.type === 'text')?.text ?? '{}');
+    const restaurant = searchData.restaurants?.[0];
+    if (!restaurant) throw new Error('No currently open restaurant available for high-value smoke test');
+    const menu = await highClient.callTool({
+      name: 'get_menu', arguments: { restaurantId: restaurant.id, limit: 100 }
+    });
+    if (menu.isError) throw new Error(`High-value menu lookup failed: ${menu.content?.[0]?.text ?? 'unknown'}`);
+    const menuData = menu.structuredContent ?? JSON.parse(menu.content?.find(part => part.type === 'text')?.text ?? '{}');
+    const eligibleDishes = (menuData.dishes ?? []).filter(dish => dish.eligibleForProfile !== false && dish.price > 0)
+      .sort((a, b) => b.price - a.price);
+    let estimatedTotal = 0;
+    for (const dish of eligibleDishes) {
+      if (estimatedTotal > 2000) break;
+      let quantity = Math.min(20, Math.ceil((2001 - estimatedTotal) / dish.price));
+      quantity = Math.min(quantity, Math.floor((5000 - estimatedTotal) / dish.price));
+      if (quantity < 1) continue;
+      const add = await highClient.callTool({ name: 'add_to_cart', arguments: { dishId: dish.id, quantity } });
+      if (add.isError) throw new Error(`High-value test cart add failed: ${add.content?.[0]?.text ?? 'unknown'}`);
+      estimatedTotal += dish.price * quantity;
+    }
+    if (estimatedTotal <= 2000) throw new Error(`Could not construct a high-value test cart (₹${estimatedTotal})`);
     const preview = await highClient.callTool({ name: 'preview_order', arguments: {} });
     if (preview.isError) throw new Error(`High-value preview failed: ${preview.content?.[0]?.text ?? 'unknown'}`);
     const previewPayload = JSON.parse(preview.content?.find(part => part.type === 'text')?.text ?? '{}');
