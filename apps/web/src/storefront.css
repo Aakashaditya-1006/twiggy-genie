@@ -1654,14 +1654,17 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
 .genie-result-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px;color:#30382a;font-size:12px;font-weight:900}
 .genie-result-heading small{color:#89907f;font:9px 'DM Mono',monospace}
 .genie-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.genie-result-card{display:flex;flex-direction:column;align-items:flex-start;gap:11px;min-width:0;padding:12px;border:1px solid #edf0e7;border-radius:11px;background:#fcfdf9}
-.genie-result-card-copy{display:grid;gap:5px;width:100%;min-width:0}
+.genie-result-card{display:flex;flex-direction:column;align-items:stretch;gap:11px;min-width:0;overflow:hidden;padding:0 0 12px;border:1px solid #e8ebdf;border-radius:14px;background:#fff;box-shadow:0 5px 18px #26320d08;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.genie-result-card:hover{transform:translateY(-2px);border-color:#d5dfc4;box-shadow:0 12px 26px #26320d12}
+.genie-result-card>.food-image-frame,.genie-result-card>.food-card-image{width:100%;height:126px;min-height:126px;border-radius:0;object-fit:cover}
+.genie-result-card>.food-image-placeholder{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#eef1e5,#f8f5eb);color:#78836c;font-size:10px}
+.genie-result-card-copy{display:grid;gap:6px;width:100%;min-width:0;padding:0 12px}
 .genie-result-card-copy>strong{color:#30382a;font-size:12px}
 .genie-result-card-copy>span{color:#858b7d;font-size:10px}
-.genie-result-meta{display:flex;gap:6px;flex-wrap:wrap}
+.genie-result-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
 .genie-result-meta span{padding:4px 6px;border-radius:5px;background:#f0f3e9;color:#68764f;font:8px 'DM Mono',monospace}
 .genie-result-meta .genie-blocked{background:#f8e8e2;color:#a44836}
-.genie-result-card button{width:100%;padding:9px 10px;border:0;border-radius:8px;background:#821d2d;color:#fff7e9;font-size:10px;font-weight:800;cursor:pointer}
+.genie-result-card button{width:calc(100% - 24px);margin:0 12px;padding:10px 12px;border:0;border-radius:8px;background:#821d2d;color:#fff7e9;font-size:10px;font-weight:800;cursor:pointer}
 .genie-result-card button:disabled{opacity:.55;cursor:wait}
 .genie-allergen-line{color:#a14c37;font-size:9px}
 .genie-empty-results{margin:0;color:#817b70;font-size:11px;line-height:1.5}
