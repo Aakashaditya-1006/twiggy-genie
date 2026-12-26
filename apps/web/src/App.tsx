@@ -138,6 +138,7 @@ export default function App() {
   const [ratingFilter, setRatingFilter] = useState('0');
   const [priceFilter, setPriceFilter] = useState('');
   const [distanceFilter, setDistanceFilter] = useState('');
+  const [etaFilter, setEtaFilter] = useState('');
   const [selectedRestaurant, setSelectedRestaurant] = useState<any | null>(null);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [menuLoading, setMenuLoading] = useState(false);
@@ -295,10 +296,11 @@ export default function App() {
       if (ratingFilter !== '0') params.set('minRating', ratingFilter);
       if (priceFilter) params.set('maxPriceBand', priceFilter);
       // The API applies the saved diet as a dish-eligibility filter. Do not request strict vegetarian-only venues here: mixed-menu restaurants can still offer safe vegetarian dishes.
-      if (distanceFilter) {
-        if (profile.lat == null || profile.lng == null) throw new Error('Save your current coordinates in Food preferences before using distance filters.');
-        params.set('maxDistanceKm', distanceFilter);
+      if (distanceFilter || etaFilter) {
+        if (profile.lat == null || profile.lng == null) throw new Error('Save your current coordinates in Food preferences before using distance or ETA filters.');
       }
+      if (distanceFilter) params.set('maxDistanceKm', distanceFilter);
+      if (etaFilter) params.set('maxEtaMinutes', etaFilter);
       const result = await api(`/api/restaurants?${params.toString()}`, token);
       setRestaurants(result.restaurants ?? []);
     } catch (error) { setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants'); setRestaurants([]); }
@@ -783,8 +785,9 @@ export default function App() {
                   <label className="explorer-search"><Search size={16} /><input value={restaurantQuery} onChange={e => setRestaurantQuery(e.target.value)} placeholder="Search restaurant or cuisine" /></label>
                   <label>Cuisine<select value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)}><option value="">All cuisines</option>{['South Indian','North Indian','Chinese','Italian','Mexican','Thai','Continental','Street Food','Desserts'].map(c => <option key={c} value={c}>{c}</option>)}</select></label>
                   <label>Rating<select value={ratingFilter} onChange={e => setRatingFilter(e.target.value)}><option value="0">Any rating</option><option value="3">3.0+</option><option value="4">4.0+</option><option value="4.5">4.5+</option></select></label>
-                  <label>Price<select value={priceFilter} onChange={e => setPriceFilter(e.target.value)}><option value="">Any price</option><option value="1">Up to ₹200</option><option value="2">Up to ₹500</option><option value="3">Up to ₹1,000</option></select></label>
+                  <label>Price band<select value={priceFilter} onChange={e => setPriceFilter(e.target.value)}><option value="">Any band</option><option value="1">Band 1 · Lowest</option><option value="2">Band 2</option><option value="3">Band 3</option><option value="4">Band 4 · Highest</option></select></label>
                   <label>Distance<select value={distanceFilter} onChange={e => setDistanceFilter(e.target.value)}><option value="">Any distance</option><option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option></select></label>
+                  <label>Delivery ETA<select value={etaFilter} onChange={e => setEtaFilter(e.target.value)}><option value="">Any ETA</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option><option value="120">Up to 120 min</option></select></label>
                   <button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button>
                 </div>
                 <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
