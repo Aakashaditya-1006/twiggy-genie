@@ -667,3 +667,169 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
   .auth-visual::after{width:82px!important;right:10px!important;top:10px!important}
   .auth-visual .visual-caption{left:11px!important;right:11px!important;bottom:12px!important;font-size:20px!important}
 }
+
+
+/* Full poster-led authentication redesign (desktop + mobile). */
+.auth-shell{
+  min-height:100svh!important;
+  display:grid!important;
+  place-items:center!important;
+  position:relative!important;
+  overflow:hidden!important;
+  padding:clamp(18px,4vw,52px)!important;
+  background:#97102c!important;
+  isolation:isolate;
+}
+.auth-shell::before{
+  content:"YUM!\A YUM!\A YUM!";
+  white-space:pre;
+  position:absolute;
+  inset:3% 0 auto;
+  z-index:-1;
+  color:#ffc477;
+  font-family:Impact,"Arial Narrow",sans-serif;
+  font-size:clamp(90px,17vw,230px);
+  font-weight:900;
+  line-height:1.12;
+  letter-spacing:.015em;
+  text-align:center;
+  opacity:.98;
+  pointer-events:none;
+}
+.auth-shell::after{
+  content:"PASTA DESIGN";
+  position:absolute;
+  left:clamp(18px,4vw,64px);
+  top:clamp(20px,4vw,58px);
+  color:#ffc477;
+  font-weight:900;
+  font-size:clamp(12px,1.6vw,20px);
+  letter-spacing:.12em;
+}
+.auth-shell .auth-panel{
+  position:relative!important;
+  z-index:3!important;
+  width:min(100%,470px)!important;
+  max-width:470px!important;
+  margin:0!important;
+  padding:clamp(20px,3vw,34px)!important;
+  border:1px solid rgba(255,232,197,.75)!important;
+  border-radius:4px!important;
+  background:rgba(255,246,224,.96)!important;
+  box-shadow:14px 14px 0 rgba(51,0,13,.32)!important;
+  backdrop-filter:blur(12px);
+}
+.auth-shell .auth-panel .brand-mark{color:#94132d!important;margin-bottom:22px!important}
+.auth-shell .auth-panel .brand-icon{background:#97102c!important;color:#ffe0a3!important}
+.auth-shell .auth-copy{display:none!important}
+.auth-shell .auth-card{
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.auth-shell .auth-tabs{background:#f4dba7!important}
+.auth-shell .auth-tabs button.active{background:#97102c!important;color:#fff4df!important}
+.auth-shell .auth-card label{color:#6e4a39!important}
+.auth-shell .auth-card input,.auth-shell .auth-card select{
+  background:#fffaf0!important;
+  border:1px solid #d6bd91!important;
+  color:#351a19!important;
+}
+.auth-shell .primary-button.full{
+  background:#97102c!important;
+  color:#fff5e5!important;
+  border-bottom:5px solid #d58a31!important;
+}
+.auth-shell .auth-foot{color:#ffe1a9!important}
+.auth-shell .auth-visual{
+  position:absolute!important;
+  z-index:1!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background-image:linear-gradient(90deg,rgba(103,0,25,.1),rgba(103,0,25,.1)),url("https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=1800&q=90")!important;
+  background-size:cover!important;
+  background-position:center 52%!important;
+  opacity:.9;
+}
+.auth-shell .auth-visual::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(139,0,35,.12),rgba(139,0,35,.02) 45%,rgba(70,0,16,.45));
+}
+.auth-shell .auth-visual::after{display:none!important}
+.auth-shell .auth-visual .visual-orbit,
+.auth-shell .auth-visual .visual-center,
+.auth-shell .auth-visual .floating-note{display:none!important}
+.auth-shell .auth-visual .visual-caption{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  bottom:auto!important;
+  width:max-content!important;
+  max-width:90vw!important;
+  transform:translate(-50%,-50%)!important;
+  color:#ffc477!important;
+  font-family:Impact,"Arial Narrow",sans-serif!important;
+  font-size:clamp(34px,7vw,86px)!important;
+  font-weight:900!important;
+  line-height:.92!important;
+  letter-spacing:.015em!important;
+  text-align:center!important;
+  text-transform:uppercase!important;
+  text-shadow:0 3px 0 rgba(80,0,15,.3)!important;
+  background:transparent!important;
+  border:0!important;
+  padding:0!important;
+  opacity:.95;
+  pointer-events:none;
+}
+@media(max-width:720px){
+  .auth-shell{
+    display:grid!important;
+    place-items:center!important;
+    min-height:100svh!important;
+    padding:86px 16px 24px!important;
+  }
+  .auth-shell::before{
+    inset:12% -10% auto!important;
+    font-size:clamp(76px,22vw,145px)!important;
+    line-height:1.08!important;
+  }
+  .auth-shell::after{top:24px!important;left:18px!important;font-size:12px!important}
+  .auth-shell .auth-panel{
+    width:min(100%,440px)!important;
+    max-width:440px!important;
+    padding:18px!important;
+    box-shadow:8px 8px 0 rgba(51,0,13,.34)!important;
+  }
+  .auth-shell .auth-panel .brand-mark{margin-bottom:16px!important}
+  .auth-shell .auth-card label{font-size:12px!important;margin:10px 0!important}
+  .auth-shell .auth-card input,.auth-shell .auth-card select{min-height:48px!important;font-size:16px!important}
+  .auth-shell .auth-tabs button{min-height:46px!important;font-size:13px!important}
+  .auth-shell .primary-button.full{min-height:52px!important}
+  .auth-shell .auth-foot{font-size:10px!important;line-height:1.4!important}
+  .auth-shell .auth-visual .visual-caption{
+    top:auto!important;
+    bottom:5%!important;
+    font-size:clamp(34px,10vw,58px)!important;
+  }
+}
+@media(max-width:390px){
+  .auth-shell{padding:76px 12px 18px!important}
+  .auth-shell .auth-panel{padding:14px!important}
+  .auth-shell .auth-card label{margin:8px 0!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-shell *{animation:none!important;transition:none!important}
+}
