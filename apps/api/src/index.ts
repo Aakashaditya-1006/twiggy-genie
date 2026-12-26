@@ -505,6 +505,10 @@ function normalizeAllergen(value: string) {
 
 function allergenConflict(profileAllergens: string[], dishAllergens: string[]) {
   const blocked = new Set(profileAllergens.map(normalizeAllergen));
+  if (blocked.has('nut')) {
+    blocked.add('peanut');
+    blocked.add('tree_nut');
+  }
   return dishAllergens.some(value => blocked.has(normalizeAllergen(value)));
 }
 
@@ -538,9 +542,6 @@ async function validateCartForProfile(cart: Awaited<ReturnType<typeof getActiveC
   const restaurant = cart.items[0].dish.restaurant;
   if (normalizeCity(restaurant.city) !== normalizeCity(profile.city)) {
     return { ok: false as const, status: 409, error: 'Orders can only be placed with restaurants in your saved profile city' };
-  }
-  if (snapshot.total > profile.budget) {
-    return { ok: false as const, status: 409, error: `Cart total ₹${snapshot.total} exceeds your saved budget of ₹${profile.budget}. Update your profile budget or reduce the cart before checkout.` };
   }
   if (!restaurant.isOpen || !isWithinOpeningHours(restaurant.openHours)) {
     return { ok: false as const, status: 409, error: 'Restaurant is currently outside its listed opening hours' };
@@ -1212,6 +1213,12 @@ app.post('/api/chat', rateLimit(20, 60_000), authenticate, async (req: AuthReque
       role: message.role,
       content: message.content
     }));
+    if (latestPreview?.confirmationId) {
+      input.push({
+        role: 'system',
+        content: `Latest confirmationId: ${latestPreview.confirmationId}. Use only after the user explicitly approves that preview. A new preview replaces this confirmation.`
+      });
+    }
     let previousResponseId: string | undefined;
     let finished = false;
 
