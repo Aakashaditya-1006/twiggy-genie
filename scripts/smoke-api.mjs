@@ -20,12 +20,27 @@ assert(profile.body.profile.lat != null && profile.body.profile.lng != null, 'Ev
 assert(profile.body.profile.allergens.includes('peanut'), `Evaluator allergen profile was not persisted: ${JSON.stringify(profile.body.profile.allergens)}`);
 const patched = await request('/api/profile', {
   method: 'PATCH', headers,
-  body: JSON.stringify({ budget: 650, address: 'Test address, Bengaluru' })
+  body: JSON.stringify({ budget: 5000, address: 'Test address, Bengaluru' })
 });
 assert(patched.status === 200, 'Profile update failed');
 const profileAfterPatch = await request('/api/profile', { headers });
 assert(profileAfterPatch.body.profile.allergens.includes('peanut'),
   `Profile update unexpectedly removed allergens: ${JSON.stringify(profileAfterPatch.body.profile.allergens)}`);
+
+const lowBudgetUser = await request('/api/eval/token', {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1 })
+});
+assert(lowBudgetUser.status === 201, 'Low-budget evaluator user creation failed');
+const lowBudgetHeaders = { authorization: `Bearer ${lowBudgetUser.body.token}`, 'content-type': 'application/json' };
+const lowBudgetCart = await request('/api/cart/items', {
+  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
+});
+assert(lowBudgetCart.status === 201, 'Low-budget test cart item could not be added');
+const lowBudgetPreview = await request('/api/orders/preview', {
+  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({})
+});
+assert(lowBudgetPreview.status === 409, 'Preview accepted an order above the saved profile budget');
 
 const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
