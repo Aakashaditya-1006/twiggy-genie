@@ -146,13 +146,17 @@ assert(highPreview.status === 201 && highPreview.body.order?.requiresAdditionalH
   'High-value preview did not require additional approval');
 const blockedHighOrder = await request('/api/orders', {
   method: 'POST', headers: highHeaders,
-  body: JSON.stringify({ confirmationId: highPreview.body.confirmationId, highValueApproval: false })
+  body: JSON.stringify({ confirmationId: highPreview.body.confirmationId })
 });
-assert(blockedHighOrder.status === 409, 'High-value order bypassed the second-approval guard');
-const approvedHighOrder = await request('/api/orders', {
+assert(blockedHighOrder.status === 409, 'High-value order was not blocked before separate approval');
+const callerSuppliedApproval = await request('/api/orders', {
   method: 'POST', headers: highHeaders,
   body: JSON.stringify({ confirmationId: highPreview.body.confirmationId, highValueApproval: true })
 });
-assert(approvedHighOrder.status === 201, 'High-value order failed after explicit second-approval flag');
+assert(callerSuppliedApproval.status === 400, 'Caller-supplied highValueApproval flag was accepted');
+const forgedApproval = await request(`/api/orders/${encodeURIComponent(highPreview.body.confirmationId)}/high-value-approval`, {
+  method: 'POST', headers: highHeaders
+});
+assert(forgedApproval.status === 403, 'High-value approval endpoint accepted a request without MCP proof');
 
 console.log('API smoke tests passed: auth, profile, catalog, guardrails, order preview and lifecycle, reorder, restaurant and dish favourites, saved addresses, chat history and high-value approval.');

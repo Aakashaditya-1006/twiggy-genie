@@ -151,6 +151,7 @@ model OrderConfirmation {
   total      Int
   expiresAt  DateTime
   consumedAt DateTime?
+  highValueApprovedAt DateTime?
   createdAt  DateTime @default(now())
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, expiresAt])

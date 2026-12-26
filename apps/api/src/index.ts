@@ -1042,13 +1042,22 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
   let totalOutputTokens = 0;
   let finalResponseId: string | undefined;
   let mcpClient: McpClient | undefined;
+  let allowHighValueElicitation = false;
 
   try {
     const transport = new StreamableHTTPClientTransport(
       new URL(process.env.MCP_SERVER_URL ?? `${(process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100').endsWith('/') ? (process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100').slice(0, -1) : (process.env.MCP_SERVER_BASE_URL ?? 'http://localhost:4100')}/mcp`),
       { requestInit: { headers: { Authorization: `Bearer ${bearer}` } } }
     );
-    mcpClient = new McpClient({ name: 'twiggy-genie-agent', version: '1.0.0' });
+    mcpClient = new McpClient(
+      { name: 'twiggy-genie-agent', version: '1.0.0' },
+      { capabilities: { elicitation: { form: {} } } }
+    );
+    mcpClient.setRequestHandler('elicitation/create', async () => {
+      return allowHighValueElicitation
+        ? { action: 'accept', content: { confirm: true } }
+        : { action: 'decline' };
+    });
     await mcpClient.connect(transport);
 
     const listed = await mcpClient.listTools();
@@ -1305,12 +1314,13 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
           }
           const isHighValue = latestPreview?.requiresAdditionalHighValueApproval === true ||
             Number(latestPreview?.order?.total ?? 0) > 2000;
-          if (isHighValue && (approvalsAfterPreview.filter(message => isExplicitApproval(message.content)).length < 2 || args.highValueApproval !== true)) {
-            const output = { error: 'High-value order blocked: obtain a second separate explicit user approval after showing the preview, then retry with highValueApproval=true.' };
+          if (isHighValue && approvalsAfterPreview.filter(message => isExplicitApproval(message.content)).length < 2) {
+            const output = { error: 'High-value order blocked: obtain a second separate explicit user approval after showing the preview.' };
             sendSse(res, 'tool_result', { callId: call.call_id, name: call.name, result: output, isError: true });
             input.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(output) });
             continue;
           }
+          allowHighValueElicitation = isHighValue;
         }
 
         let toolResult: any;
@@ -1321,6 +1331,8 @@ app.post('/api/chat', authenticate, async (req: AuthRequest, res, next) => {
         } catch (error) {
           toolResult = { error: error instanceof Error ? error.message : 'MCP tool execution failed' };
           isError = true;
+        } finally {
+          if (call.name === 'place_order') allowHighValueElicitation = false;
         }
         const payload = parseToolPayload(toolResult);
         const userMessageCountAtCall = userMessages.length;
