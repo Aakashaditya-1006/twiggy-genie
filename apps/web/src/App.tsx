@@ -652,7 +652,8 @@ export default function App() {
               const entry = { name: data.name, result: structured, userMessageCountAtCall: messagesRef.current.filter(m => m.role === 'user').length };
               setToolHistory(current => { const next = [...current.filter(item => item.name !== data.name), entry]; toolHistoryRef.current = next; return next; });
             }
-          }\n          if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
+          }
+          if (!data.isError && ['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'place_order'].includes(data.name)) {
             setToolHistory([]);
             toolHistoryRef.current = [];
           }
