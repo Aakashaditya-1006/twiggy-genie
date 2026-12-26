@@ -12,6 +12,7 @@ type Profile = {
 };
 type Cart = { id: string; items: Array<any>; itemCount: number; total: number };
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
+type ChatSession = { id: string; title: string; createdAt?: string; updatedAt?: string; preview?: string };
 type ToolHistory = { name: string; result: any; userMessageCountAtCall: number };
 type ToolEvent = { id: string; callId?: string; name: string; arguments?: any; result?: any; status: 'running' | 'success' | 'error' };
 
@@ -195,6 +196,10 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [profileError, setProfileError] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState('');
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionActionBusy, setSessionActionBusy] = useState(false);
   const [draft, setDraft] = useState('');
   const [guidedCuisine, setGuidedCuisine] = useState('Any cuisine');
   const [guidedMood, setGuidedMood] = useState('Any spice');
@@ -251,13 +256,13 @@ export default function App() {
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const [p, c, o, f, d, h] = await Promise.all([
+    const [p, c, o, f, d, sessionResult] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
       api('/api/orders', auth),
       api('/api/favorites/restaurants', auth),
       api('/api/favorites/dishes', auth),
-      api('/api/chat/history', auth)
+      api('/api/chat/sessions', auth)
     ]);
     setProfile(p.profile);
     setProfileDraft(p.profile);
@@ -265,7 +270,20 @@ export default function App() {
     setOrders(o.orders);
     setFavoriteRestaurants(f.favorites ?? []);
     setFavoriteDishes(d.favorites ?? []);
-    if (h.messages?.length) { const history = h.messages.map((message: any) => ({ role: message.role, content: message.content })); messagesRef.current = history; setMessages(history); }
+    const sessions: ChatSession[] = sessionResult.sessions ?? [];
+    setChatSessions(sessions);
+    if (sessions.length) {
+      const current = sessions[0];
+      setActiveSessionId(current.id);
+      const selected = await api('/api/chat/sessions/' + current.id, auth);
+      const history = (selected.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
+      messagesRef.current = history; setMessages(history);
+    } else {
+      const created = await api('/api/chat/sessions', auth, { method: 'POST', body: JSON.stringify({}) });
+      const session = created.session as ChatSession;
+      setChatSessions([session]); setActiveSessionId(session.id);
+      messagesRef.current = []; setMessages([]);
+    }
   }, []);
 
   useEffect(() => {
@@ -581,6 +599,63 @@ export default function App() {
     void sendMessage(parts.join(', ') + '.');
   }
 
+  async function createChatSession() {
+    if (!token || busy || sessionActionBusy) return;
+    setSessionActionBusy(true);
+    try {
+      const result = await api('/api/chat/sessions', token, { method: 'POST', body: JSON.stringify({}) });
+      const session = result.session as ChatSession;
+      setChatSessions(current => [session, ...current]);
+      setActiveSessionId(session.id);
+      messagesRef.current = []; setMessages([]);
+      setToolHistory([]); toolHistoryRef.current = []; setToolEvents([]);
+      setChatError(''); setDraft(''); setActiveView('genie');
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : 'Could not create a new chat');
+    } finally { setSessionActionBusy(false); }
+  }
+
+  async function openChatSession(sessionId: string) {
+    if (!token || busy || sessionActionBusy || sessionId === activeSessionId) return;
+    setSessionActionBusy(true); setSessionsLoading(true);
+    try {
+      const result = await api('/api/chat/sessions/' + sessionId, token);
+      setActiveSessionId(sessionId);
+      const history = (result.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
+      messagesRef.current = history; setMessages(history);
+      setToolHistory([]); toolHistoryRef.current = []; setToolEvents([]);
+      setChatError(''); setDraft(''); setActiveView('genie');
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : 'Could not open this conversation');
+    } finally { setSessionActionBusy(false); setSessionsLoading(false); }
+  }
+
+  async function deleteChatSession(sessionId: string) {
+    if (!token || busy || sessionActionBusy) return;
+    if (!window.confirm('Delete this conversation? This cannot be undone.')) return;
+    setSessionActionBusy(true);
+    try {
+      await api('/api/chat/sessions/' + sessionId, token, { method: 'DELETE' });
+      const remaining = chatSessions.filter(session => session.id !== sessionId);
+      setChatSessions(remaining);
+      if (sessionId === activeSessionId) {
+        if (remaining.length) {
+          const next = await api('/api/chat/sessions/' + remaining[0].id, token);
+          setActiveSessionId(remaining[0].id);
+          const history = (next.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
+          messagesRef.current = history; setMessages(history);
+        } else {
+          const created = await api('/api/chat/sessions', token, { method: 'POST', body: JSON.stringify({}) });
+          setChatSessions([created.session]); setActiveSessionId(created.session.id);
+          messagesRef.current = []; setMessages([]);
+        }
+        setToolHistory([]); toolHistoryRef.current = []; setToolEvents([]);
+      }
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : 'Could not delete this conversation');
+    } finally { setSessionActionBusy(false); }
+  }
+
   async function sendMessage(text = draft, retry = false) {
     const value = text.trim();
     if (!value || !token || busy) return;
@@ -698,7 +773,10 @@ export default function App() {
         const parsed = parseSseBlock(buffer);
         if (parsed) await handleEvent(parsed.event, parsed.data);
       }
-      await api('/api/chat/history', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
+      if (activeSessionId) {
+        await api('/api/chat/sessions/' + activeSessionId + '/messages', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
+        setChatSessions(current => current.map(session => session.id === activeSessionId ? { ...session, title: messagesRef.current.find(message => message.role === 'user')?.content.slice(0, 54) || 'New chat', preview: messagesRef.current.find(message => message.role === 'user')?.content ?? '', updatedAt: new Date().toISOString() } : session).sort((a,b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
+      }
     } catch (error) {
       setChatError(error instanceof Error ? error.message : 'Agent request failed');
     } finally {
@@ -804,9 +882,24 @@ export default function App() {
           </section>
         )}
         {activeView === 'genie' && (
-        <section className="chat-column">
+        <section className="chat-column chat-column-v2">
+          <aside className="chat-sessions-panel" aria-label="Chat history">
+            <div className="chat-sessions-top"><div><span>YOUR WORKSPACE</span><strong>Conversations</strong></div><button type="button" onClick={() => void createChatSession()} disabled={busy || sessionActionBusy} aria-label="Start new chat" title="New chat"><Plus size={17}/></button></div>
+            <button type="button" className="chat-new-button" onClick={() => void createChatSession()} disabled={busy || sessionActionBusy}><Plus size={15}/> New conversation</button>
+            <div className="chat-session-list">
+              {chatSessions.map(session => <div key={session.id} className={'chat-session-item ' + (activeSessionId === session.id ? 'active' : '')}>
+                <button type="button" className="chat-session-open" onClick={() => void openChatSession(session.id)} disabled={busy || sessionActionBusy}>
+                  <MessageSquare size={15}/><span><strong>{session.title || 'New chat'}</strong><small>{session.preview || 'Start a conversation'}</small></span>
+                </button>
+                <button type="button" className="chat-session-delete" onClick={() => void deleteChatSession(session.id)} disabled={busy || sessionActionBusy} aria-label="Delete conversation"><X size={13}/></button>
+              </div>)}
+              {chatSessions.length === 0 && <p className="chat-sessions-empty">Your conversations will appear here.</p>}
+            </div>
+            <div className="chat-session-foot"><ShieldCheck size={14}/> Private to your account</div>
+          </aside>
+          <div className="chat-main-v2">
           <div className="conversation-head">
-            <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>What are you in the mood for?</h2></div>
+            <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>{chatSessions.find(session => session.id === activeSessionId)?.title || 'What are you in the mood for?'}</h2></div>
             <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span></div>
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
@@ -953,6 +1046,7 @@ export default function App() {
               <button type="submit" disabled={busy || !draft.trim()} className="send-button">{busy ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={18} />}</button>
             </form>
             <div className="composer-foot"><span><ShieldCheck size={12} /> Diet and allergen checks run before cart updates</span><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span></div>
+          </div>
           </div>
         </section>
         )}

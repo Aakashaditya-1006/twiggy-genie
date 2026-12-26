@@ -1015,9 +1015,73 @@ const chatHistorySchema = z.object({
   }).strict()).max(100)
 }).strict();
 
+const chatSessionTitle = (messages: Array<{role:string;content:string}>) => {
+  const first = messages.find(message => message.role === 'user')?.content?.trim() ?? '';
+  return first ? first.slice(0, 54) + (first.length > 54 ? '…' : '') : 'New chat';
+};
+
+app.get('/api/chat/sessions', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const sessions = await prisma.chatSession.findMany({
+      where: { userId: req.userId! },
+      orderBy: { updatedAt: 'desc' },
+      take: 50,
+      include: { messages: { orderBy: { createdAt: 'asc' }, take: 1 } }
+    });
+    return res.json({ sessions: sessions.map(session => ({
+      id: session.id, title: session.title, createdAt: session.createdAt, updatedAt: session.updatedAt,
+      preview: session.messages[0]?.content ?? ''
+    })) });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/chat/sessions', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const session = await prisma.chatSession.create({ data: { userId: req.userId!, title: 'New chat' } });
+    return res.status(201).json({ session: { id: session.id, title: session.title, createdAt: session.createdAt, updatedAt: session.updatedAt } });
+  } catch (error) { return next(error); }
+});
+
+app.get('/api/chat/sessions/:sessionId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const session = await prisma.chatSession.findFirst({
+      where: { id: req.params.sessionId, userId: req.userId! },
+      include: { messages: { orderBy: { createdAt: 'asc' }, take: 100 } }
+    });
+    if (!session) return res.status(404).json({ error: 'Chat session not found' });
+    return res.json({ session: { id: session.id, title: session.title, createdAt: session.createdAt, updatedAt: session.updatedAt },
+      messages: session.messages.map(message => ({ role: message.role, content: message.content, createdAt: message.createdAt })) });
+  } catch (error) { return next(error); }
+});
+
+app.put('/api/chat/sessions/:sessionId/messages', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const parsed = chatHistorySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid chat history', details: parsed.error.flatten() });
+    const session = await prisma.chatSession.findFirst({ where: { id: req.params.sessionId, userId: req.userId! }, select: { id: true } });
+    if (!session) return res.status(404).json({ error: 'Chat session not found' });
+    const messages = parsed.data.messages.filter(message => message.content.trim().length > 0).slice(-100);
+    await prisma.$transaction(async tx => {
+      await tx.chatMessage.deleteMany({ where: { sessionId: session.id } });
+      if (messages.length) await tx.chatMessage.createMany({ data: messages.map(message => ({ sessionId: session.id, role: message.role, content: message.content })) });
+      await tx.chatSession.update({ where: { id: session.id }, data: { title: chatSessionTitle(messages), updatedAt: new Date() } });
+    });
+    return res.json({ saved: true, count: messages.length });
+  } catch (error) { return next(error); }
+});
+
+app.delete('/api/chat/sessions/:sessionId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const result = await prisma.chatSession.deleteMany({ where: { id: req.params.sessionId, userId: req.userId! } });
+    if (!result.count) return res.status(404).json({ error: 'Chat session not found' });
+    return res.json({ deleted: true });
+  } catch (error) { return next(error); }
+});
+
+// Backward-compatible default history endpoint for older clients.
 app.get('/api/chat/history', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const session = await prisma.chatSession.findUnique({ where: { userId: req.userId! }, include: { messages: { orderBy: { createdAt: 'asc' }, take: 100 } } });
+    const session = await prisma.chatSession.findFirst({ where: { userId: req.userId! }, orderBy: { updatedAt: 'desc' }, include: { messages: { orderBy: { createdAt: 'asc' }, take: 100 } } });
     return res.json({ messages: session?.messages.map(message => ({ role: message.role, content: message.content, createdAt: message.createdAt })) ?? [] });
   } catch (error) { return next(error); }
 });
@@ -1027,11 +1091,12 @@ app.put('/api/chat/history', authenticate, async (req: AuthRequest, res, next) =
     const parsed = chatHistorySchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid chat history', details: parsed.error.flatten() });
     const messages = parsed.data.messages.filter(message => message.content.trim().length > 0).slice(-100);
+    const session = await prisma.chatSession.findFirst({ where: { userId: req.userId! }, orderBy: { updatedAt: 'desc' } })
+      ?? await prisma.chatSession.create({ data: { userId: req.userId!, title: 'New chat' } });
     await prisma.$transaction(async tx => {
-      const session = await tx.chatSession.upsert({ where: { userId: req.userId! }, create: { userId: req.userId! }, update: {} });
       await tx.chatMessage.deleteMany({ where: { sessionId: session.id } });
       if (messages.length) await tx.chatMessage.createMany({ data: messages.map(message => ({ sessionId: session.id, role: message.role, content: message.content })) });
-      await tx.chatSession.update({ where: { id: session.id }, data: { updatedAt: new Date() } });
+      await tx.chatSession.update({ where: { id: session.id }, data: { title: chatSessionTitle(messages), updatedAt: new Date() } });
     });
     return res.json({ saved: true, count: messages.length });
   } catch (error) { return next(error); }
