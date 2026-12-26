@@ -1,0 +1,157 @@
+/* Twiggy Genie — Bite-inspired visual refresh
+   Bold food-editorial system: butter yellow, tomato, ink and warm paper. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+:root{
+  --bg:#fff8e8;--panel:#fffdf6;--panel2:#fff0c7;--line:#eadfbd;
+  --text:#17140e;--muted:#756c59;--green:#f4c51c;--green2:#ffe58b;
+  --amber:#ef6b35;--red:#bd321e;
+  font-family:'DM Sans',sans-serif;color:var(--text);background:var(--bg)
+}
+html,body,#root{min-height:100%;background:var(--bg)}
+body{color:var(--text)}
+button,input,select,textarea{font-family:inherit}
+button{transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
+button:not(:disabled):hover{transform:translateY(-2px)}
+.app-shell{min-height:100vh;background:var(--bg)}
+.topbar{height:72px;padding:0 clamp(18px,4vw,64px);background:#f7c91e;border:0;border-bottom:2px solid #17140e;backdrop-filter:none}
+.brand-mark{font-family:'Archivo Black',sans-serif;font-size:22px;letter-spacing:-1.4px;color:#17140e}
+.brand-light{color:#17140e;opacity:.55}
+.brand-icon{width:35px;height:35px;border-radius:11px;background:#17140e;border:0;color:#f7c91e}
+.topbar-center{font:700 10px 'Space Mono',monospace;letter-spacing:1px;color:#40330a}
+.topbar-divider{opacity:.45}
+.status-dot{background:#b53a20;box-shadow:0 0 0 4px #b53a2020}
+.profile-chip{border:1.5px solid #17140e;background:#ffe58b;color:#17140e;border-radius:99px;font-weight:800}
+.avatar{background:#17140e;color:#f7c91e}
+.icon-button{border:1.5px solid #17140e;background:#ffe58b;color:#17140e;border-radius:50%}
+.explore-trigger{border:1.5px solid #17140e;background:#17140e;color:#f7c91e;border-radius:99px;font-weight:800}
+.workspace{max-width:1600px;margin:0 auto;min-height:calc(100vh - 72px);padding:0 clamp(12px,2.4vw,36px);background:var(--bg);gap:20px}
+.chat-column{border:0;background:transparent;min-width:0}
+.conversation-head{padding:28px 12px 20px;border-bottom:2px solid #17140e}
+.eyebrow{font:700 10px 'Space Mono',monospace;letter-spacing:1.2px;color:#9b3b22}
+.conversation-head h2{font-family:'Archivo Black',sans-serif;font-size:clamp(26px,3vw,42px);letter-spacing:-1.7px;line-height:1.02;color:#17140e}
+.live-pill{background:#e5f2bd;border:1px solid #b6ce75;color:#405019;font:700 9px 'Space Mono',monospace}
+.live-pill span{background:#64852a}
+.chat-scroll{padding:24px 12px 18px}
+.welcome-card{position:relative;isolation:isolate;overflow:hidden;max-width:900px;margin:10px auto 28px;padding:clamp(24px,4vw,48px);min-height:330px;border:2px solid #17140e;border-radius:5px 34px 5px 34px;background:#f7c91e;box-shadow:8px 8px 0 #17140e}
+.welcome-card:before{content:"";position:absolute;z-index:-1;right:-2%;bottom:-8%;width:46%;height:82%;background:url('https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=88') center/cover no-repeat;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%);filter:saturate(1.15)}
+.welcome-card:after{content:"GOOD FOOD / GOOD MOOD";position:absolute;right:18px;top:18px;font:700 9px 'Space Mono',monospace;letter-spacing:1px;color:#17140e;opacity:.65}
+.welcome-icon{display:none}
+.welcome-card h3{max-width:62%;margin:0 0 12px;font-family:'Archivo Black',sans-serif;font-size:clamp(42px,6.6vw,88px);line-height:.86;letter-spacing:-4px;text-transform:uppercase;color:#17140e}
+.welcome-card h3:after{content:"LET'S EAT.";display:block;color:#fff8e8;text-shadow:2px 2px 0 #17140e;margin-top:5px}
+.welcome-card p{max-width:48%;font-size:13px;line-height:1.55;color:#342a0d;font-weight:600}
+.prompt-grid{position:relative;z-index:1;max-width:60%;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.prompt-grid button{border:1.5px solid #17140e;border-radius:2px;background:#fff8e8;color:#17140e;box-shadow:3px 3px 0 #17140e;font-size:11px;font-weight:800;text-align:left;padding:12px}
+.prompt-grid button:hover{background:#17140e;color:#f7c91e;border-color:#17140e}
+.prompt-grid svg{color:#bd321e}
+.message-row{gap:12px;margin:0 auto 18px;max-width:850px}
+.assistant-avatar{background:#17140e;border:0;color:#f7c91e;border-radius:12px}
+.message-label{font:700 9px 'Space Mono',monospace;letter-spacing:1px;color:#9b3b22}
+.message-bubble{border:1.5px solid #e5d8b5;border-radius:4px 18px 18px 18px;background:#fffdf6;color:#252016;box-shadow:3px 4px 0 #17140e0b}
+.message-row.user .message-bubble{background:#f7c91e;border:1.5px solid #17140e;color:#17140e;border-radius:18px 4px 18px 18px}
+.message-bubble .markdown-heading,.message-bubble strong{color:#17140e}
+.answer-list-item{background:#fff8e8;border:1px solid #e8d8ac;border-radius:4px;box-shadow:none}
+.answer-list-item strong{color:#17140e}
+.composer-wrap{position:sticky;bottom:0;z-index:5;margin:0 -12px;padding:14px 12px 12px;background:#fff8e8ed;border:0;border-top:1px solid #eadfbd;backdrop-filter:blur(16px)}
+.guided-request{border:1.5px solid #17140e;border-radius:4px;background:#fffdf6}
+.guided-request-heading>span{color:#a13d22}
+.guided-controls select{border:1.5px solid #dfd2ae;border-radius:3px;background:#fff8e8;color:#17140e}
+.guided-find-button{border:1.5px solid #17140e;border-radius:3px;background:#17140e;color:#f7c91e;box-shadow:3px 3px 0 #e6a819}
+.quick-picks button{border:1px solid #dfd2ae;border-radius:2px;background:#fffdf6;color:#5a4a25}
+.composer{border:2px solid #17140e;border-radius:4px;background:#fffdf6;box-shadow:4px 4px 0 #17140e}
+.composer:focus-within{border-color:#bd321e;box-shadow:4px 4px 0 #bd321e}
+.composer textarea{color:#17140e}
+.send-button{background:#f7c91e;color:#17140e;border:1.5px solid #17140e;border-radius:3px;box-shadow:2px 2px 0 #17140e}
+.composer-foot{color:#82765c}
+.side-panel{background:#fffdf6;border:1.5px solid #17140e;border-top:0;border-bottom:0;box-shadow:5px 0 0 #17140e08}
+.side-head{padding:24px 20px 16px}
+.side-head h3{font-family:'Archivo Black',sans-serif;font-size:23px;letter-spacing:-.8px;color:#17140e}
+.side-tabs{border-color:#eadfbd}
+.side-tabs button{color:#8a7c60}
+.side-tabs button.active{color:#17140e;border-color:#bd321e}
+.side-tabs button span{background:#f7c91e;color:#17140e}
+.cart-restaurant,.cart-item{border-color:#eadfbd}
+.restaurant-symbol{background:#f7c91e;color:#17140e;border-radius:4px}
+.quantity{color:#17140e}
+.quantity button{border:1px solid #d9c99e;border-radius:3px}
+.cart-total strong{color:#17140e}
+.cart-note{background:#edf3d6;color:#52652b;border-radius:3px}
+.outline-button{background:#fff8e8;border:1.5px solid #17140e;border-radius:3px;color:#17140e}
+.outline-button:hover{background:#f7c91e}
+.order-card,.restaurant-card,.menu-card{border:1.5px solid #17140e;border-radius:4px;background:#fffdf6;box-shadow:4px 4px 0 #17140e10}
+.order-status{background:#edf3d6;color:#4d6521}
+.profile-summary{border-color:#eadfbd}
+.edit-profile{color:#9b3b22}
+.side-footer{font:700 9px 'Space Mono',monospace;letter-spacing:.8px}
+.mobile-bottom-nav{border-top:2px solid #17140e;background:#f7c91e;box-shadow:0 -5px 0 #17140e0a}
+.mobile-bottom-nav button{color:#51400d}
+.mobile-bottom-nav button.active{background:#17140e;color:#f7c91e;border-radius:3px}
+.mobile-bottom-nav button b{background:#bd321e;color:white}
+.explorer-backdrop{background:#17140e99;backdrop-filter:blur(8px)}
+.explorer-panel{background:#fff8e8;border:2px solid #17140e;border-radius:4px;box-shadow:10px 10px 0 #17140e}
+.explorer-header{background:#f7c91e;border-bottom:2px solid #17140e}
+.explorer-header h2{font-family:'Archivo Black',sans-serif;font-size:clamp(26px,4vw,42px);letter-spacing:-1.5px;color:#17140e}
+.explorer-header p{color:#55420d}
+.explorer-filters input,.explorer-filters select,.menu-filter-row input,.menu-filter-row select{background:#fffdf6;border:1.5px solid #d9c99e;border-radius:3px;color:#17140e}
+.dataset-notice{background:#edf3d6;border:1px solid #cbdba0;color:#53652d;border-radius:3px}
+.restaurant-card,.menu-card{overflow:hidden}
+.food-image-frame{height:190px;background:#f2d98c}
+.food-image-frame .food-card-image{height:100%;object-fit:cover}
+.restaurant-card h3,.menu-card h3{font-family:'Archivo Black',sans-serif;font-size:18px;letter-spacing:-.5px;color:#17140e}
+.restaurant-card p,.menu-card p{color:#74694f}
+.restaurant-card-meta{font:10px 'Space Mono',monospace;color:#8b7650}
+.rating-pill,.menu-rating{background:#f7c91e;color:#17140e;border-radius:2px}
+.restaurant-menu-button,.add-dish-button{background:#17140e;color:#f7c91e;border:1.5px solid #17140e;border-radius:3px;font-weight:800}
+.favorite-toggle{border:1px solid #d9c99e;background:#fff8e8;color:#9b3b22}
+.favorite-toggle.active{background:#ffe3d9;color:#bd321e;border-color:#bd321e}
+.menu-blocked{opacity:.68}
+.explorer-results-bar strong{font-family:'Archivo Black',sans-serif;font-size:20px;color:#17140e}
+.explorer-footer{border-color:#eadfbd}
+.auth-shell{background:#fff8e8}
+.auth-panel{background:#fff8e8;color:#17140e}
+.auth-copy h1{font-family:'Archivo Black',sans-serif;font-size:clamp(48px,6vw,86px);line-height:.9;letter-spacing:-4px;text-transform:uppercase;color:#17140e}
+.auth-copy h1 em{font-style:normal;color:#bd321e}
+.auth-copy p{max-width:460px;color:#675b42;font-weight:600}
+.auth-card{border:2px solid #17140e;border-radius:4px;background:#fffdf6;box-shadow:7px 7px 0 #17140e}
+.auth-tabs{background:#f4e9c9;border-radius:3px}
+.auth-tabs button.active{background:#f7c91e;color:#17140e;border-radius:2px}
+.auth-card input,.auth-card select,.profile-modal input,.profile-modal select{background:#fff8e8;border:1.5px solid #dfd2ae;border-radius:3px;color:#17140e}
+.primary-button{background:#17140e;color:#f7c91e;border:1.5px solid #17140e;border-radius:3px;font-weight:800;box-shadow:3px 3px 0 #e8b31b}
+.auth-visual{background:linear-gradient(180deg,#17140e22,#17140e55),url('https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1600&q=88') center/cover no-repeat;border:0}
+.visual-center{background:#f7c91e;border:2px solid #17140e;color:#17140e;border-radius:50%;box-shadow:8px 8px 0 #17140e}
+.visual-center span{color:#17140e;font-family:'Archivo Black',sans-serif}
+.floating-note{border:1.5px solid #17140e;border-radius:3px;background:#fff8e8;color:#17140e;box-shadow:4px 4px 0 #17140e}
+.visual-caption{font-family:'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:-1px}
+.profile-modal,.tracking-modal{background:#fff8e8;border:2px solid #17140e;border-radius:4px;box-shadow:8px 8px 0 #17140e}
+@media(max-width:720px){
+ .topbar{height:62px;padding:0 14px}.topbar-center{display:none}.brand-mark{font-size:19px}
+ .workspace{min-height:calc(100dvh - 62px);padding:0 9px 68px;gap:0}
+ .chat-column{height:calc(100dvh - 130px)}
+ .conversation-head{padding:18px 8px 14px;gap:8px}
+ .conversation-head h2{font-size:25px;letter-spacing:-1px}
+ .conversation-meta{gap:5px}.conversation-meta .muted{display:none}
+ .chat-scroll{padding:14px 7px}
+ .welcome-card{min-height:420px;padding:25px 19px 20px;margin:5px 3px 24px;border-radius:3px 24px 3px 24px;box-shadow:5px 5px 0 #17140e}
+ .welcome-card:before{right:-8%;bottom:0;width:90%;height:58%;opacity:.96;clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+ .welcome-card:after{top:13px;right:12px;font-size:8px}
+ .welcome-card h3{max-width:100%;font-size:clamp(48px,14vw,72px);letter-spacing:-2.8px}
+ .welcome-card p{max-width:76%;font-size:11px;margin-top:12px}
+ .prompt-grid{max-width:100%;grid-template-columns:1fr 1fr;margin-top:16px}
+ .prompt-grid button{font-size:9px;padding:9px;box-shadow:2px 2px 0 #17140e}
+ .composer-wrap{margin:0 -9px;padding:10px 9px max(10px,env(safe-area-inset-bottom))}
+ .guided-request{padding:9px}
+ .guided-controls{grid-template-columns:1fr 1fr}.guided-find-button{grid-column:1/-1}
+ .side-panel{top:62px;bottom:62px;border-radius:3px 0 0 3px}
+ .mobile-bottom-nav{padding:6px 8px max(6px,env(safe-area-inset-bottom))}
+ .explorer-panel{border-radius:0;border-left:0;border-right:0}
+ .food-image-frame{height:132px}
+ .restaurant-card h3,.menu-card h3{font-size:14px}
+ .auth-shell{min-height:100dvh;padding:26px 18px}
+ .auth-panel{padding:0}
+ .auth-copy h1{font-size:clamp(48px,14vw,70px);letter-spacing:-2.5px}
+}
+@media(max-width:390px){
+ .welcome-card{min-height:450px}.welcome-card h3{font-size:47px}
+ .prompt-grid{grid-template-columns:1fr}.prompt-grid button{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
