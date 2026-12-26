@@ -1503,3 +1503,32 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
  .auth-v4-card{padding:20px 16px 17px}
 }
 @media(prefers-reduced-motion:reduce){.auth-v4 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* Competition experience: make the AI agent the first screen, not a secondary tab. */
+.genie-welcome{width:min(100%,850px);margin:auto;padding:clamp(18px,3.4vw,42px) 0 22px;animation:rise-in .45s ease both}
+.genie-welcome-copy{max-width:660px;margin:0 auto 27px;text-align:center}
+.genie-welcome-kicker{display:inline-flex;align-items:center;gap:7px;color:#788f3b;font:800 9px 'DM Mono',monospace;letter-spacing:.15em}
+.genie-welcome-copy h1{margin:13px 0 10px;color:#252b20;font:900 clamp(36px,5vw,58px)/.98 'DM Sans',sans-serif;letter-spacing:-.055em}
+.genie-welcome-copy h1 em{font-style:normal;color:#8da747}
+.genie-welcome-copy p{max-width:510px;margin:0 auto;color:#737a6d;font-size:13px;line-height:1.65}
+.genie-prompt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;max-width:720px;margin:0 auto}
+.genie-prompt-grid button{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 18px;grid-template-rows:auto auto;align-items:center;column-gap:12px;min-height:88px;padding:15px 16px;border:1px solid #e3e7da;border-radius:14px;background:#fff;text-align:left;box-shadow:0 7px 22px #26320d08}
+.genie-prompt-grid button:hover{border-color:#c4d69a;background:#fbfff3;box-shadow:0 12px 28px #26320d12}
+.genie-prompt-icon{grid-row:1 / span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eff5df;color:#6e8735}
+.genie-prompt-grid strong{align-self:end;color:#30382a;font-size:12px}
+.genie-prompt-grid small{align-self:start;margin-top:4px;color:#838a7b;font-size:10px;line-height:1.4}
+.genie-prompt-grid button>svg{grid-column:3;grid-row:1 / span 2;color:#8da747;transform:rotate(45deg)}
+.genie-trust-strip{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,24px);flex-wrap:wrap;margin:24px auto 0;color:#7d8671;font:9px 'DM Mono',monospace}
+.genie-trust-strip span{display:inline-flex;align-items:center;gap:6px}
+.genie-trust-strip svg{color:#849d48}
+@media(max-width:720px){
+ .genie-welcome{padding:20px 0 16px}
+ .genie-welcome-copy{margin-bottom:20px;text-align:left}
+ .genie-welcome-copy h1{font-size:clamp(34px,9vw,46px)}
+ .genie-welcome-copy p{font-size:12px;margin:0}
+ .genie-prompt-grid{grid-template-columns:1fr;gap:8px}
+ .genie-prompt-grid button{min-height:72px;padding:11px 12px}
+ .genie-prompt-icon{width:36px;height:36px}
+ .genie-trust-strip{justify-content:flex-start;gap:9px 15px;margin-top:17px;font-size:8px}
+}
