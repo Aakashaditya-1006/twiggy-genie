@@ -18,6 +18,10 @@ assert(profile.status === 200, 'Profile read failed');
 assert(profile.body.profile.address?.includes('Bengaluru'), 'Evaluator token did not receive a synthetic delivery address');
 assert(profile.body.profile.lat != null && profile.body.profile.lng != null, 'Evaluator token did not receive deterministic city coordinates');
 assert(profile.body.profile.allergens.includes('peanut'), `Evaluator allergen profile was not persisted: ${JSON.stringify(profile.body.profile.allergens)}`);
+const concurrentCarts = await Promise.all(Array.from({ length: 6 }, () => request('/api/cart', { headers })));
+assert(concurrentCarts.every(result => result.status === 200), 'Concurrent cart initialization returned an error');
+assert(new Set(concurrentCarts.map(result => result.body.cart.id)).size === 1, 'Concurrent requests created more than one cart for a user');
+
 const patched = await request('/api/profile', {
   method: 'PATCH', headers,
   body: JSON.stringify({ budget: 5000, address: 'Test address, Bengaluru' })
