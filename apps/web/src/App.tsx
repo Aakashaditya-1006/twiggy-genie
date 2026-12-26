@@ -340,8 +340,10 @@ export default function App() {
     setRestaurantLoading(true);
     setRestaurantError('');
     try {
-      const result = await api(`/api/restaurants?${new URLSearchParams({ city: profile.city, limit: '50' }).toString()}`, token);
+      const result = await api(`/api/restaurants?${new URLSearchParams({ city: profile.city, limit: '50', offset: '0' }).toString()}`, token);
       setRestaurants(result.restaurants ?? []);
+      setRestaurantOffset(0);
+      setRestaurantTotal(Number(result.pagination?.total ?? result.restaurants?.length ?? 0));
     } catch (error) {
       setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants');
       setRestaurants([]);
@@ -810,6 +812,7 @@ export default function App() {
       );
       messagesRef.current = failedHistory;
       setMessages(failedHistory);
+      let persistenceError = '';
       if (activeSessionId) {
         try {
           await api('/api/chat/sessions/' + activeSessionId + '/messages', token, {
@@ -817,10 +820,10 @@ export default function App() {
             body: JSON.stringify({ messages: failedHistory })
           });
         } catch (saveError) {
-          setChatError(message + ' · Conversation could not be saved: ' + (saveError instanceof Error ? saveError.message : 'unknown error'));
+          persistenceError = ' · Conversation could not be saved: ' + (saveError instanceof Error ? saveError.message : 'unknown error');
         }
       }
-      setChatError(message);
+      setChatError(message + persistenceError);
     } finally {
       setBusy(false);
       if (token) {
