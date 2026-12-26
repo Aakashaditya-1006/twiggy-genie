@@ -212,3 +212,14 @@ html{scroll-behavior:smooth}body{background:var(--bg);color:#20251e}button{trans
 @keyframes rise-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(max-width:720px){.quick-picks{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.quick-picks button{white-space:nowrap;flex-shrink:0}.auth-visual{display:none}}
+
+/* Food imagery and card composition */
+.restaurant-card,.menu-card{overflow:hidden;padding:0 0 14px}
+.food-card-image{display:block;width:100%;height:142px;object-fit:cover;background:#edf0e7}
+.restaurant-card>.restaurant-card-top,.menu-card>.menu-card-top{padding:12px 13px 0}
+.restaurant-card>h3,.restaurant-card>p,.restaurant-card>.restaurant-card-meta,.restaurant-card>.restaurant-menu-button{margin-left:14px;margin-right:14px}
+.menu-card>h3,.menu-card>p,.menu-card>small,.menu-card>.menu-card-bottom{margin-left:13px;margin-right:13px}
+.restaurant-card>h3,.menu-card>h3{margin-top:10px}
+.restaurant-card>.restaurant-menu-button{width:calc(100% - 28px)}
+.menu-card-bottom{margin-top:14px}
+@media(max-width:720px){.food-card-image{height:126px}}
