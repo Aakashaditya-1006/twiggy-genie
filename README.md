@@ -150,11 +150,11 @@ npm run test:mcp
 npm run test:agent
 ```
 
-The agent smoke test skips when `OPENAI_API_KEY` is not configured.
+The agent smoke test uses the configured provider when available and exercises the deterministic fallback when no provider key is configured. In fallback mode it also verifies that an explicit request budget blocks an over-limit order preview.
 
 ### Continuous integration
 
-GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests and MCP smoke tests. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
+GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
 Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/51796533278). The dependency audit reported zero vulnerabilities.
 
