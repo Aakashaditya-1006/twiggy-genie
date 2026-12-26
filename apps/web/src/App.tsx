@@ -275,7 +275,7 @@ export default function App() {
         diet: profileDraft.diet,
         allergens: profileDraft.allergens,
         budget: Number(profileDraft.budget),
-        ...(profileDraft.address ? { address: profileDraft.address } : {}),
+        address: profileDraft.address?.trim() || null,
         ...(profileDraft.lat != null && profileDraft.lng != null ? { lat: Number(profileDraft.lat), lng: Number(profileDraft.lng) } : {})
       };
       const response = await api('/api/profile', token, { method: 'PATCH', body: JSON.stringify(body) });

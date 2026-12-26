@@ -217,7 +217,9 @@ app.get('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
   }
 });
 
-const profileUpdateSchema = profileBaseSchema.partial().strict()
+const profileUpdateSchema = profileBaseSchema.partial()
+  .extend({ address: z.string().trim().min(1).max(300).nullable().optional() })
+  .strict()
   .superRefine((value, ctx) => {
     if ((value.lat === undefined) !== (value.lng === undefined)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'lat and lng must be supplied together', path: ['lat'] });
