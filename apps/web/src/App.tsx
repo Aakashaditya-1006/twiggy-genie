@@ -708,7 +708,7 @@ export default function App() {
     return (
       <div className="auth-shell auth-overlay">
         <div className="auth-background-art" aria-hidden="true">
-          <img src="/assets/twiggy-auth-burger.webp" alt="" />
+          <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1800&q=90" alt="" />
         </div>
         <div className="auth-background-shade" aria-hidden="true" />
         <header className="auth-overlay-brand">
