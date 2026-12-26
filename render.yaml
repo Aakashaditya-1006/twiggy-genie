@@ -58,6 +58,8 @@ services:
     runtime: static
     buildCommand: npm install --include=dev && npm --workspace @twiggy/web run build
     staticPublishPath: apps/web/dist
+    previews:
+      generation: automatic
     envVars:
       - key: VITE_API_BASE_URL
         fromService:

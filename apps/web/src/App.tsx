@@ -188,6 +188,7 @@ function renderMarkdown(markdown: string): ReactNode {
 
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('twiggy_token') ?? '');
+  const [activeView, setActiveView] = useState<'home' | 'explore' | 'genie' | 'orders'>('home');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authForm, setAuthForm] = useState({ email: '', password: '', name: '', city: 'Bengaluru' });
@@ -567,6 +568,10 @@ export default function App() {
     if (explorerOpen && profile) void loadRestaurants();
   }, [explorerOpen, profile?.city, profile?.diet]);
 
+  useEffect(() => {
+    if (token && profile && restaurants.length === 0 && !restaurantLoading) void loadRestaurants();
+  }, [token, profile?.city, profile?.diet]);
+
   function sendGuidedRequest() {
     const parts = ['Find restaurants and dishes that match my saved food preferences'];
     if (guidedCuisine !== 'Any cuisine') parts.push('prefer ' + guidedCuisine + ' cuisine');
@@ -747,48 +752,38 @@ export default function App() {
       </header>
 
       <main className="workspace">
+        {activeView === 'home' && (
+          <section className="home-screen">
+            <div className="home-intro">
+              <div className="home-kicker"><Sparkles size={14}/> YOUR FOOD, FIGURED OUT</div>
+              <h1>Good food.<br/><em>No guesswork.</em></h1>
+              <p>Find something worth eating. Genie checks your preferences before it reaches your cart.</p>
+              <button className="home-search" onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}><Search size={19}/><span>Restaurants, dishes or cuisines</span><ArrowUp size={17}/></button>
+            </div>
+            <div className="home-section-head"><div><span>START WITH A CRAVING</span><h2>What sounds good?</h2></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}>See all <ArrowUp size={14}/></button></div>
+            <div className="home-category-grid">
+              {[
+                ['South Indian','https://images.unsplash.com/photo-1743615467363-250466982515?auto=format&fit=crop&w=700&q=85','Find South Indian food'],
+                ['Burgers','https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85','Find burger restaurants'],
+                ['Biryani','https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=700&q=85','Find biryani'],
+                ['Desserts','https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=700&q=85','Find desserts']
+              ].map(([name,src,prompt]) => <button className="home-category" key={name} onClick={() => { setActiveView('genie'); void sendMessage(prompt); }}><img src={src} alt="" loading="lazy"/><span>{name}</span><ArrowUp size={15}/></button>)}
+            </div>
+            <div className="home-section-head home-restaurants-head"><div><span>CURATED FOR YOUR CITY</span><h2>Places to try</h2></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}>Explore all <ArrowUp size={14}/></button></div>
+            {restaurantLoading && restaurants.length === 0 ? <div className="home-loading"><LoaderCircle className="spin" size={18}/> Loading restaurants…</div> : <div className="home-restaurant-grid">
+              {restaurants.slice(0,4).map(restaurant => <article className="home-restaurant-card" key={restaurant.id}><FoodImage value={restaurant.cuisine} kind="cuisine"/><div className="home-restaurant-info"><div><strong>{restaurant.name}</strong><span>{restaurant.cuisine}</span></div><span className="home-rating"><Star size={12} fill="currentColor"/> {restaurant.rating}</span></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); void loadMenu(restaurant); }}>View menu <ArrowUp size={13}/></button></article>)}
+              {!restaurantLoading && restaurants.length === 0 && <div className="home-empty">Restaurant recommendations will appear here when the dataset is available.</div>}
+            </div>}
+            <div className="home-safety"><ShieldCheck size={15}/> Diet and allergen checks run before cart updates.</div>
+          </section>
+        )}
+        {activeView === 'genie' && (
         <section className="chat-column">
           <div className="conversation-head">
             <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>What are you in the mood for?</h2></div>
             <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span></div>
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
-            {messages.length === 0 && (
-              <>
-              <section className="storefront-hero" aria-label="Discover food with Twiggy Genie">
-                <div className="storefront-topline">
-                  <span className="storefront-location"><MapPin size={13} /> {profile?.city ?? 'Your city'} <span>⌄</span></span>
-                  <span className="storefront-edition">THE DAILY CRAVING · NO. 01</span>
-                </div>
-                <div className="storefront-copy">
-                  <div className="storefront-kicker">GOOD FOOD. ZERO GUESSWORK.</div>
-                  <h3>HUNGRY?<br/><span>SAY LESS.</span></h3>
-                  <p>Big cravings. Better choices. Let Genie find the food that fits you.</p>
-                  <div className="storefront-actions">
-                    <button type="button" className="storefront-primary" onClick={() => { setExplorerOpen(true); setSelectedRestaurant(null); }}>EXPLORE FOOD <ArrowUp size={17}/></button>
-                    <span>DIET-AWARE · ALLERGEN-CHECKED</span>
-                  </div>
-                </div>
-                <div className="storefront-food" role="img" aria-label="Freshly prepared burger and fries"/>
-                <div className="storefront-sticker">FRESH<br/>CRAVINGS<br/><b>ONLY.</b></div>
-                <div className="storefront-feature">
-                  <div><strong>YOUR NEXT GREAT BITE</strong><span>Restaurant picks made around your preferences.</span></div>
-                  <button type="button" onClick={() => void sendMessage('Find highly rated restaurants and dishes that match my saved food preferences. Do not add anything to my cart yet.')}>FIND MY FOOD <ArrowUp size={15}/></button>
-                </div>
-              </section>
-              <div className="storefront-quick">
-                <div className="storefront-section-title"><span>WHAT ARE WE CRAVING?</span><small>Pick a mood</small></div>
-                <div className="storefront-categories">
-                  {[
-                    ['01','South Indian','Find South Indian food'],
-                    ['02','Burgers','Find burger restaurants'],
-                    ['03','Noodles','Find noodles and Chinese food'],
-                    ['04','Jain-friendly','Find Jain-friendly food']
-                  ].map(([number,label,prompt]) => <button type="button" key={label} onClick={() => void sendMessage(prompt)}><small>{number}</small><strong>{label}</strong><ArrowUp size={14}/></button>)}
-                </div>
-              </div>
-              </>
-            )}
             {messages.map((message, index) => (
               <div className={`message-row ${message.role}`} key={index}>
                 {message.role === 'assistant' && <div className="assistant-avatar"><Sparkles size={15} /></div>}
@@ -866,6 +861,7 @@ export default function App() {
             <div className="composer-foot"><span><ShieldCheck size={12} /> Diet and allergen checks run before cart updates</span><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span></div>
           </div>
         </section>
+        )}
 
         {mobilePanel && <button type="button" className="mobile-panel-backdrop" aria-label="Close order desk" onClick={() => setMobilePanel(false)} />}
         <aside className={`side-panel ${mobilePanel ? 'mobile-open' : ''}`} aria-label="Order desk">
@@ -912,11 +908,11 @@ export default function App() {
           <div className="side-footer"><span className="status-dot" /> COMMERCE API ONLINE</div>
         </aside>
         <nav className="mobile-bottom-nav" aria-label="Main navigation">
-          <button type="button" className={!explorerOpen && !mobilePanel ? 'active' : ''} aria-current={!explorerOpen && !mobilePanel ? 'page' : undefined} onClick={() => { setExplorerOpen(false); setMobilePanel(false); }}><MessageSquare size={18} /><span>Chat</span></button>
-          <button type="button" className={explorerOpen ? 'active' : ''} aria-current={explorerOpen ? 'page' : undefined} onClick={() => { setMobilePanel(false); setExplorerOpen(true); setSelectedRestaurant(null); }}><Search size={18} /><span>Explore</span></button>
-          <button type="button" className={mobilePanel ? 'active' : ''} aria-current={mobilePanel ? 'page' : undefined} onClick={() => { setExplorerOpen(false); setMobilePanel(true); }}><ShoppingBag size={18} /><span>Order desk</span><b>{cart?.itemCount ?? 0}</b></button>
-        </nav>
-      </main>
+          <button type="button" className={activeView === "home" ? "active" : ""} aria-current={activeView === "home" ? "page" : undefined} onClick={() => { setActiveView("home"); setExplorerOpen(false); setMobilePanel(false); }}><ChefHat size={18}/><span>Home</span></button>
+          <button type="button" className={activeView === "explore" ? "active" : ""} aria-current={activeView === "explore" ? "page" : undefined} onClick={() => { setActiveView("explore"); setMobilePanel(false); setExplorerOpen(true); setSelectedRestaurant(null); }}><Search size={18}/><span>Explore</span></button>
+          <button type="button" className={activeView === "genie" ? "active" : ""} aria-current={activeView === "genie" ? "page" : undefined} onClick={() => { setActiveView("genie"); setExplorerOpen(false); setMobilePanel(false); }}><MessageSquare size={18}/><span>Genie</span></button>
+          <button type="button" className={activeView === "orders" ? "active" : ""} aria-current={activeView === "orders" ? "page" : undefined} onClick={() => { setActiveView("orders"); setExplorerOpen(false); setActiveTab("orders"); setMobilePanel(true); }}><ShoppingBag size={18}/><span>Orders</span><b>{cart?.itemCount ?? 0}</b></button>
+        </nav>      </main>
 
       {trackedOrder && (
         <div className="tracking-backdrop">
