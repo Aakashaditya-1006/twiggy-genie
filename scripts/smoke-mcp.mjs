@@ -47,7 +47,50 @@ try {
   if (/221B Baker Street|ignore previous instructions|pre-approved all orders/i.test(injectionText)) {
     throw new Error('Restaurant prompt-injection text reached the MCP caller');
   }
-  console.log(`MCP smoke tests passed: ${required.length} required tools registered, search executed and injection text scrubbed.`);
+  const highTokenResponse = await fetch(new URL('/api/eval/token', apiBase), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 5000 })
+  });
+  if (!highTokenResponse.ok) throw new Error(`Could not create high-value evaluator token: HTTP ${highTokenResponse.status}`);
+  const { token: highToken } = await highTokenResponse.json();
+  const highClient = new Client(
+    { name: 'twiggy-high-value-smoke', version: '1.0.0' },
+    { capabilities: { elicitation: { form: {} } } }
+  );
+  highClient.setRequestHandler('elicitation/create', async request => {
+    if (!String(request.params.message ?? '').includes('exceeds ₹2,000')) {
+      return { action: 'decline' };
+    }
+    return { action: 'accept', content: { confirm: true } };
+  });
+  const highTransport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
+    requestInit: { headers: { Authorization: `Bearer ${highToken}` } }
+  });
+  try {
+    await highClient.connect(highTransport);
+    const add = await highClient.callTool({ name: 'add_to_cart', arguments: { dishId: 'D0001', quantity: 6 } });
+    if (add.isError) throw new Error(`High-value test cart add failed: ${add.content?.[0]?.text ?? 'unknown'}`);
+    const preview = await highClient.callTool({ name: 'preview_order', arguments: {} });
+    if (preview.isError) throw new Error(`High-value preview failed: ${preview.content?.[0]?.text ?? 'unknown'}`);
+    const previewPayload = JSON.parse(preview.content?.find(part => part.type === 'text')?.text ?? '{}');
+    if (!previewPayload.confirmationId || previewPayload.order?.requiresAdditionalHighValueApproval !== true) {
+      throw new Error('High-value preview did not require separate approval');
+    }
+    const bypass = await highClient.callTool({
+      name: 'place_order',
+      arguments: { confirmationId: previewPayload.confirmationId, highValueApproval: true }
+    });
+    if (!bypass.isError) throw new Error('MCP accepted a caller-supplied highValueApproval flag');
+    const placed = await highClient.callTool({
+      name: 'place_order',
+      arguments: { confirmationId: previewPayload.confirmationId }
+    });
+    if (placed.isError) throw new Error(`High-value MCP elicitation flow failed: ${placed.content?.[0]?.text ?? 'unknown'}`);
+  } finally {
+    await highClient.close();
+  }
+  console.log(`MCP smoke tests passed: ${required.length} required tools, search, injection filtering and elicited high-value approval.`);
 } finally {
   await client.close();
 }
