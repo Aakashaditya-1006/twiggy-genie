@@ -256,13 +256,12 @@ export default function App() {
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const [p, c, o, f, d, h, sessionResult] = await Promise.all([
+    const [p, c, o, f, d, sessionResult] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
       api('/api/orders', auth),
       api('/api/favorites/restaurants', auth),
       api('/api/favorites/dishes', auth),
-      api('/api/chat/history', auth),
       api('/api/chat/sessions', auth)
     ]);
     setProfile(p.profile);
@@ -640,12 +639,17 @@ export default function App() {
       const remaining = chatSessions.filter(session => session.id !== sessionId);
       setChatSessions(remaining);
       if (sessionId === activeSessionId) {
-        if (remaining.length) await openChatSession(remaining[0].id);
-        else {
+        if (remaining.length) {
+          const next = await api('/api/chat/sessions/' + remaining[0].id, token);
+          setActiveSessionId(remaining[0].id);
+          const history = (next.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
+          messagesRef.current = history; setMessages(history);
+        } else {
           const created = await api('/api/chat/sessions', token, { method: 'POST', body: JSON.stringify({}) });
           setChatSessions([created.session]); setActiveSessionId(created.session.id);
           messagesRef.current = []; setMessages([]);
         }
+        setToolHistory([]); toolHistoryRef.current = []; setToolEvents([]);
       }
     } catch (error) {
       setChatError(error instanceof Error ? error.message : 'Could not delete this conversation');
@@ -771,7 +775,7 @@ export default function App() {
       }
       if (activeSessionId) {
         await api('/api/chat/sessions/' + activeSessionId + '/messages', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
-        setChatSessions(current => current.map(session => session.id === activeSessionId ? { ...session, title: messagesRef.current.find(message => message.role === 'user')?.content.slice(0, 54) || 'New chat', updatedAt: new Date().toISOString() } : session).sort((a,b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
+        setChatSessions(current => current.map(session => session.id === activeSessionId ? { ...session, title: messagesRef.current.find(message => message.role === 'user')?.content.slice(0, 54) || 'New chat', preview: messagesRef.current.find(message => message.role === 'user')?.content ?? '', updatedAt: new Date().toISOString() } : session).sort((a,b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
       }
     } catch (error) {
       setChatError(error instanceof Error ? error.message : 'Agent request failed');
@@ -895,7 +899,7 @@ export default function App() {
           </aside>
           <div className="chat-main-v2">
           <div className="conversation-head">
-            <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>What are you in the mood for?</h2></div>
+            <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>{chatSessions.find(session => session.id === activeSessionId)?.title || 'What are you in the mood for?'}</h2></div>
             <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span></div>
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
