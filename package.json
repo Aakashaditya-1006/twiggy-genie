@@ -13,6 +13,7 @@
     "db:generate": "node scripts/prisma.mjs generate",
     "db:migrate": "node scripts/prisma.mjs migrate dev",
     "db:seed": "npm --workspace @twiggy/api run db:seed",
+    "db:normalize-carts": "node scripts/normalize-carts.mjs",
     "dataset:download": "node scripts/download-dataset.mjs",
     "verify:dataset": "node scripts/verify-dataset.mjs",
     "test:smoke": "node scripts/smoke-api.mjs",
