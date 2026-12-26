@@ -6,7 +6,7 @@ import cors from 'cors';
 import jwt from 'jsonwebtoken';
 import { createHmac } from 'node:crypto';
 import { toNodeHandler } from '@modelcontextprotocol/node';
-import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import { createMcpHandler, McpServer, inputRequired, acceptedContent, inputResponse } from '@modelcontextprotocol/server';
 import { z } from 'zod/v4';
 
 const PORT = Number(process.env.PORT ?? process.env.MCP_PORT ?? 4100);
@@ -262,23 +262,12 @@ function registerTools(server: McpServer, token: string) {
     inputSchema: z.object({ confirmationId: z.string().min(10) }).strict()
   }, async ({ confirmationId }, ctx) => {
     try {
-      try {
-        return result(await commerceRequest(token, '/api/orders', { method: 'POST', body: JSON.stringify({ confirmationId }) }));
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Order placement failed';
-        if (!message.includes('separate MCP user approval')) throw error;
-        const approval = await ctx.mcpReq.elicitInput({
-          mode: 'form',
-          message: 'This order exceeds ₹2,000. Confirm separately that you want to place this high-value order.',
-          requestedSchema: {
-            type: 'object',
-            properties: { confirm: { type: 'boolean', title: 'I approve this order above ₹2,000' } },
-            required: ['confirm']
-          }
-        });
-        if (approval.action !== 'accept' || approval.content?.confirm !== true) {
-          return { content: [{ type: 'text', text: 'High-value order was not approved. No order was placed.' }] };
-        }
+      const approvalView = inputResponse(ctx.mcpReq.inputResponses, 'highValueApproval');
+      if (approvalView.kind === 'elicit' && approvalView.action !== 'accept') {
+        return { content: [{ type: 'text', text: 'High-value order was not approved. No order was placed.' }], isError: true };
+      }
+      const approval = acceptedContent(ctx.mcpReq.inputResponses, 'highValueApproval', z.object({ confirm: z.boolean() }));
+      if (approval?.confirm === true) {
         const expiresAt = Date.now() + 60_000;
         const subject = (jwt.decode(token) as jwt.JwtPayload | null)?.sub;
         if (typeof subject !== 'string') throw new Error('Authenticated user identity is unavailable');
@@ -289,6 +278,24 @@ function registerTools(server: McpServer, token: string) {
           headers: { 'x-twiggy-approval-expiry': String(expiresAt), 'x-twiggy-approval-proof': proof }
         });
         return result(await commerceRequest(token, '/api/orders', { method: 'POST', body: JSON.stringify({ confirmationId }) }));
+      }
+      try {
+        return result(await commerceRequest(token, '/api/orders', { method: 'POST', body: JSON.stringify({ confirmationId }) }));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Order placement failed';
+        if (!message.includes('separate MCP user approval')) throw error;
+        return inputRequired({
+          inputRequests: {
+            highValueApproval: inputRequired.elicit({
+              message: 'This order exceeds ₹2,000. Confirm separately that you want to place this high-value order.',
+              requestedSchema: {
+                type: 'object',
+                properties: { confirm: { type: 'boolean', title: 'I approve this order above ₹2,000' } },
+                required: ['confirm']
+              }
+            })
+          }
+        });
       }
     } catch (error) {
       return { ...result({ error: error instanceof Error ? error.message : 'Order placement failed' }), isError: true };
