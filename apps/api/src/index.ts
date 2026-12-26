@@ -505,27 +505,12 @@ async function getUserProfile(userId: string) {
 }
 
 async function getActiveCart(userId: string) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      return await prisma.$transaction(async tx => {
-        let cart = await tx.cart.findUnique({
-          where: { userId },
-          include: { items: { include: { dish: { include: { restaurant: true } } } } }
-        });
-        if (!cart) {
-          cart = await tx.cart.create({
-            data: { userId },
-            include: { items: { include: { dish: { include: { restaurant: true } } } } }
-          });
-        }
-        return cart;
-      }, { isolationLevel: 'Serializable', timeout: 10000 });
-    } catch (error) {
-      const code = (error as { code?: string }).code;
-      if (!['P2034', 'P2002'].includes(code ?? '') || attempt === 2) throw error;
-    }
-  }
-  throw new Error('Could not safely initialize the user cart');
+  return prisma.cart.upsert({
+    where: { userId },
+    create: { userId },
+    update: {},
+    include: { items: { include: { dish: { include: { restaurant: true } } } } }
+  });
 }
 
 function cartSnapshot(cart: { id: string; items: Array<{ dishId: string; quantity: number; dish: { price: number; restaurantId: string } }> }) {
