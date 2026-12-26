@@ -205,8 +205,10 @@ The API's `MCP_SERVER_BASE_URL` points to the MCP service base URL without the `
 The following distinctions are important when describing the current implementation:
 
 - Restaurant and dish records are the challenge dataset, not a verified live restaurant directory.
-- Order status is simulated; no live restaurant dispatch, delivery-partner integration or payment processing is implemented.
-- ETA is based on preparation time and a city-average travel-speed assumption, not live traffic.
+- Order status progression is automatically simulated from PLACED through DELIVERED using a configurable server interval. No live restaurant dispatch, delivery-partner integration or payment processing is implemented.
+- ETA is based on preparation time and a city-average travel-speed assumption of 20 km/h, not live traffic. Restaurant search supports a maximum-ETA filter when profile coordinates are available.
+- Opening-hours checks parse common daily time ranges using Asia/Kolkata local time. If a dataset value has no recognizable time range, the API falls back to the dataset's static open flag; day-specific schedules are not interpreted.
 - Live tracking is available through order-status lookup/UI, but automatic tracking updates pushed into the chat conversation are not implemented.
 - Preference persistence includes profile preferences, saved addresses, favourites and chat history. A full adaptive preference-learning system should not be claimed without further implementation and validation.
+- High-value orders above ₹2,000 require an MCP elicitation approval and a server-signed, user-bound approval proof. MCP clients that cannot complete the modern input-required flow fail closed.
 - The complete 40-intent evaluation must be run successfully before publishing a full-set task success rate or final measured cost/latency claims.
