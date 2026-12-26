@@ -255,6 +255,22 @@ export default function App() {
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
 
+  // The order simulator advances status on the server. Keep an open tracking
+  // view synchronized without requiring the user to press Refresh repeatedly.
+  useEffect(() => {
+    if (!token || !trackedOrder?.id || ['DELIVERED', 'CANCELLED'].includes(trackedOrder.status)) return;
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      try {
+        const result = await api('/api/orders/' + encodeURIComponent(trackedOrder.id), token);
+        if (!cancelled && result.order) setTrackedOrder(result.order);
+      } catch (error) {
+        if (!cancelled) setTrackingError(error instanceof Error ? error.message : 'Could not refresh order status');
+      }
+    }, 10000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [token, trackedOrder?.id, trackedOrder?.status]);
+
   const refreshData = useCallback(async (auth: string) => {
     const [p, c, o, f, d, sessionResult] = await Promise.all([
       api('/api/profile', auth),
@@ -778,7 +794,28 @@ export default function App() {
         setChatSessions(current => current.map(session => session.id === activeSessionId ? { ...session, title: messagesRef.current.find(message => message.role === 'user')?.content.slice(0, 54) || 'New chat', preview: messagesRef.current.find(message => message.role === 'user')?.content ?? '', updatedAt: new Date().toISOString() } : session).sort((a,b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
       }
     } catch (error) {
-      setChatError(error instanceof Error ? error.message : 'Agent request failed');
+      const message = error instanceof Error ? error.message : 'Agent request failed';
+      // Keep the user's prompt and a visible failure message in the session.
+      // Previously, a failed stream left the user turn only in React state;
+      // reloading the page silently discarded it.
+      const failedHistory = messagesRef.current.map((item, index) =>
+        index === messagesRef.current.length - 1 && item.role === 'assistant' && !item.content.trim()
+          ? { ...item, content: 'I could not complete that request. ' + message + ' You can retry or send another message.' }
+          : item
+      );
+      messagesRef.current = failedHistory;
+      setMessages(failedHistory);
+      if (activeSessionId) {
+        try {
+          await api('/api/chat/sessions/' + activeSessionId + '/messages', token, {
+            method: 'PUT',
+            body: JSON.stringify({ messages: failedHistory })
+          });
+        } catch (saveError) {
+          setChatError(message + ' · Conversation could not be saved: ' + (saveError instanceof Error ? saveError.message : 'unknown error'));
+        }
+      }
+      setChatError(message);
     } finally {
       setBusy(false);
       if (token) {
@@ -850,7 +887,7 @@ export default function App() {
         <div className="topbar-center"><span className="status-dot" /> COMMERCE AGENT <span className="topbar-divider">/</span> <span className="muted">{profile?.city ?? 'Loading profile'}</span></div>
         <div className="topbar-actions">
           <button className="explore-trigger" onClick={() => { setExplorerOpen(true); setSelectedRestaurant(null); }}> <Utensils size={15} /> Explore restaurants </button>
-          <button className="profile-chip" aria-label="Open food preferences" onClick={() => setProfileOpen(true)}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
+          <button className="profile-chip" aria-label="Open food preferences" onClick={() => void openProfileEditor()}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
           <button className="icon-button" type="button" aria-label="Sign out" title="Sign out" onClick={logout}><LogOut size={17} /></button>
         </div>
       </header>
@@ -1052,7 +1089,7 @@ export default function App() {
                       <strong className="line-price">₹{item.quantity * item.dish?.price}</strong><button className="cart-remove" aria-label={`Remove ${item.dish?.name}`} onClick={() => void changeCartQuantity(item.id, 0)}><X size={13}/></button>
                     </div>)}
                   </div>
-                  <div className="cart-delivery-destination"><MapPin size={15}/><div><small>DELIVERING TO</small><strong>{profile?.address || savedAddresses.find((address: any) => address.isDefault)?.addressLine || 'Default address not set'}</strong><span>{profile?.city || savedAddresses.find((address: any) => address.isDefault)?.city || 'Choose a delivery city'}</span></div><button onClick={() => { setProfileDraft(profile); setProfileOpen(true); }}>Change</button></div>
+                  <div className="cart-delivery-destination"><MapPin size={15}/><div><small>DELIVERING TO</small><strong>{profile?.address || savedAddresses.find((address: any) => address.isDefault)?.addressLine || 'Default address not set'}</strong><span>{profile?.city || savedAddresses.find((address: any) => address.isDefault)?.city || 'Choose a delivery city'}</span></div><button onClick={() => void openProfileEditor()}>Change</button></div>
                   <div className="cart-price-breakdown"><div><span>Items ({cart.itemCount})</span><strong>₹{cart.total}</strong></div><div><span>Delivery fee</span><strong>Calculated at order preview</strong></div><div className="cart-grand-total"><span>Subtotal</span><strong>₹{cart.total}</strong></div></div>
                   <div className="cart-note"><ShieldCheck size={14}/> Items are checked against your saved diet and allergen preferences. Cart changes invalidate previous order previews.</div>
                   <button className="checkout-preview-button" onClick={() => { setActiveView('genie'); void sendMessage('Please validate my current cart, verify the delivery address and prepare a fresh order preview. Do not place the order yet.'); }}><span><strong>Review order</strong><small>Check totals, address and order conditions</small></span><span>Continue <ArrowUp size={15}/></span></button>
