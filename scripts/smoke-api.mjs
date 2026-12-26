@@ -15,6 +15,8 @@ assert(created.status === 201 && typeof created.body.token === 'string', 'Evalua
 const headers = { authorization: `Bearer ${created.body.token}`, 'content-type': 'application/json' };
 const profile = await request('/api/profile', { headers });
 assert(profile.status === 200, 'Profile read failed');
+assert(profile.body.profile.address?.includes('Bengaluru'), 'Evaluator token did not receive a synthetic delivery address');
+assert(profile.body.profile.lat != null && profile.body.profile.lng != null, 'Evaluator token did not receive deterministic city coordinates');
 assert(profile.body.profile.allergens.includes('peanut'), `Evaluator allergen profile was not persisted: ${JSON.stringify(profile.body.profile.allergens)}`);
 const patched = await request('/api/profile', {
   method: 'PATCH', headers,
@@ -120,13 +122,13 @@ const orderList = await request('/api/orders', { headers });
 assert(orderList.status === 200 && orderList.body.orders.length >= 1, 'Order listing failed');
 const highValueUser = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 })
+  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bangalore', budget: 5000 })
 });
 assert(highValueUser.status === 201, 'High-value test user creation failed');
 const highHeaders = { authorization: `Bearer ${highValueUser.body.token}`, 'content-type': 'application/json' };
 const highProfile = await request('/api/profile', {
   method: 'PATCH', headers: highHeaders,
-  body: JSON.stringify({ address: 'High-value test address, Bengaluru' })
+  body: JSON.stringify({ address: 'High-value test address, Bengaluru', budget: 5000 })
 });
 assert(highProfile.status === 200, 'High-value test profile update failed');
 const highCart = await request('/api/cart/items', {

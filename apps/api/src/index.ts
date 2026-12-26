@@ -108,7 +108,10 @@ app.get('/health', async (_req, res) => {
 
 app.post('/api/eval/token', async (req, res, next) => {
   try {
-    const parsed = profileSchema.safeParse(req.body);
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? { ...req.body, ...(typeof req.body.city === 'string' ? { city: normalizeCity(req.body.city) } : {}) }
+      : req.body;
+    const parsed = profileSchema.safeParse(body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Invalid profile', details: parsed.error.flatten() });
     }
