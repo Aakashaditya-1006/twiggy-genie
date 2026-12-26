@@ -112,6 +112,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authForm, setAuthForm] = useState({ email: '', password: '', name: '', city: 'Bengaluru' });
   const [authError, setAuthError] = useState('');
+  const [profileError, setProfileError] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [toolHistory, setToolHistory] = useState<ToolHistory[]>([]);
@@ -266,6 +267,7 @@ export default function App() {
 
   async function saveProfile() {
     if (!profileDraft || !token) return;
+    setProfileError('');
     try {
       const body = {
         city: profileDraft.city,
@@ -280,7 +282,7 @@ export default function App() {
       setProfileDraft(response.profile);
       setProfileOpen(false);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Could not save profile');
+      setProfileError(error instanceof Error ? error.message : 'Could not save profile');
     }
   }
 
@@ -823,6 +825,7 @@ export default function App() {
             <button className="outline-button location-button" type="button" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? 'Getting location…' : 'Use my current location'}</button>
             {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
             <div className="coordinate-grid"><label>Latitude<input type="number" step="any" value={profileDraft.lat ?? ''} onChange={e => setProfileDraft({ ...profileDraft, lat: e.target.value === '' ? null : Number(e.target.value) })} /></label><label>Longitude<input type="number" step="any" value={profileDraft.lng ?? ''} onChange={e => setProfileDraft({ ...profileDraft, lng: e.target.value === '' ? null : Number(e.target.value) })} /></label></div>
+            {profileError && <p className="address-error" role="alert">{profileError}</p>}
             <div className="modal-actions"><button className="outline-button" onClick={() => setProfileOpen(false)}>Cancel</button><button className="primary-button" onClick={saveProfile}>Save preferences <Check size={15} /></button></div>
           </div>
         </div>
