@@ -56,7 +56,7 @@ try {
   const { token: highToken } = await highTokenResponse.json();
   const highClient = new Client(
     { name: 'twiggy-high-value-smoke', version: '1.0.0' },
-    { capabilities: { elicitation: { form: {} } } }
+    { capabilities: { elicitation: { form: {} } }, versionNegotiation: { mode: 'auto' } }
   );
   highClient.setRequestHandler('elicitation/create', async request => {
     if (!String(request.params.message ?? '').includes('exceeds ₹2,000')) {

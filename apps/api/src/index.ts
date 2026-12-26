@@ -1131,7 +1131,7 @@ app.post('/api/chat', rateLimit(20, 60_000), authenticate, async (req: AuthReque
     );
     mcpClient = new McpClient(
       { name: 'twiggy-genie-agent', version: '1.0.0' },
-      { capabilities: { elicitation: { form: {} } } }
+      { capabilities: { elicitation: { form: {} } }, versionNegotiation: { mode: 'auto' } }
     );
     mcpClient.setRequestHandler('elicitation/create', async () => {
       return allowHighValueElicitation
