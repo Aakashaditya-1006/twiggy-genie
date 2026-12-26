@@ -1002,9 +1002,9 @@ export default function App() {
                 {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
                   <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
                     <FoodImage value={dish.name} /><div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
-                    <h3>{dish.name}</h3><p>{dish.jainFriendly ? 'Jain-friendly · ' : ''}Spice {dish.spiceLevel}/5 · {dish.prepMinutes} min</p>
-                    {dish.allergens?.length > 0 && <small>Contains: {dish.allergens.join(', ')}</small>}
-                    <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
+                    <div className="result-dish-copy"><h3>{dish.name}</h3><div className="result-dish-facts"><span>{dish.jainFriendly ? 'JAIN FRIENDLY' : dish.vegType === 'veg' ? 'VEGETARIAN' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><span>Spice {dish.spiceLevel}/5</span><span>{dish.prepMinutes} min</span></div>
+                    {dish.allergens?.length > 0 && <small className="result-allergen-note"><ShieldAlert size={12}/> Contains: {dish.allergens.join(', ')}</small>}</div>
+                    <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add to cart</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
                   </article>)}</div>
                 ) : <div className="explorer-empty">No menu items match these filters. Adjust the filters and try again.</div>}
               </div>
@@ -1027,9 +1027,15 @@ export default function App() {
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
                   <div className="restaurant-grid">{visibleRestaurants.map(restaurant => <article className="restaurant-card" key={restaurant.id}>
                     <FoodImage value={restaurant.cuisine} kind="cuisine" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
-                    <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
-                    <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
-                    <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>
+                    <div className="result-card-copy">
+                      <div className="result-card-title-row"><h3>{restaurant.name}</h3><span className="result-price-band">Band {restaurant.priceBand}</span></div>
+                      <p>{restaurant.cuisine}{restaurant.city ? ` · ${restaurant.city}` : ''}</p>
+                      <div className="result-card-facts">
+                        <span className={restaurant.isOpen ? 'result-status listed-open' : 'result-status listed-closed'}><i />{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>
+                        {restaurant.distanceKm != null && <span><MapPin size={12}/>{Number(restaurant.distanceKm).toFixed(1)} km</span>}
+                      </div>
+                    </div>
+                    <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>Explore menu <ArrowUp size={13} /></button>
                   </article>)}</div>
                   </>
                 )}
