@@ -754,12 +754,36 @@ export default function App() {
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {messages.length === 0 && (
-              <div className="welcome-card">
-                <div className="welcome-icon"><Sparkles size={22} /></div>
-                <h3>Let's find something good.</h3>
-                <p>Ask naturally. I’ll check restaurants, menu details and your saved food constraints.</p>
-                <div className="prompt-grid">
-                  {['Find a good veg South Indian place nearby','Suggest a Jain-friendly dinner under ₹500','I want something spicy, but no peanuts','Show me highly rated restaurants in Bengaluru'].map(prompt => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt}<ArrowUp size={13} /></button>)}
+              <section className="storefront-hero" aria-label="Discover food with Twiggy Genie">
+                <div className="storefront-topline">
+                  <span className="storefront-location"><MapPin size={13} /> {profile?.city ?? 'Your city'} <span>⌄</span></span>
+                  <span className="storefront-edition">THE DAILY CRAVING · NO. 01</span>
+                </div>
+                <div className="storefront-copy">
+                  <div className="storefront-kicker">GOOD FOOD. ZERO GUESSWORK.</div>
+                  <h3>HUNGRY?<br/><span>SAY LESS.</span></h3>
+                  <p>Big cravings. Better choices. Let Genie find the food that fits you.</p>
+                  <div className="storefront-actions">
+                    <button type="button" className="storefront-primary" onClick={() => { setExplorerOpen(true); setSelectedRestaurant(null); }}>EXPLORE FOOD <ArrowUp size={17}/></button>
+                    <span>DIET-AWARE · ALLERGEN-CHECKED</span>
+                  </div>
+                </div>
+                <div className="storefront-food" role="img" aria-label="Freshly prepared burger and fries"/>
+                <div className="storefront-sticker">FRESH<br/>CRAVINGS<br/><b>ONLY.</b></div>
+                <div className="storefront-feature">
+                  <div><strong>YOUR NEXT GREAT BITE</strong><span>Restaurant picks made around your preferences.</span></div>
+                  <button type="button" onClick={() => void sendMessage('Find highly rated restaurants and dishes that match my saved food preferences. Do not add anything to my cart yet.')}>FIND MY FOOD <ArrowUp size={15}/></button>
+                </div>
+              </section>
+              <div className="storefront-quick">
+                <div className="storefront-section-title"><span>WHAT ARE WE CRAVING?</span><small>Pick a mood</small></div>
+                <div className="storefront-categories">
+                  {[
+                    ['01','South Indian','Find South Indian food'],
+                    ['02','Burgers','Find burger restaurants'],
+                    ['03','Noodles','Find noodles and Chinese food'],
+                    ['04','Jain-friendly','Find Jain-friendly food']
+                  ].map(([number,label,prompt]) => <button type="button" key={label} onClick={() => void sendMessage(prompt)}><small>{number}</small><strong>{label}</strong><ArrowUp size={14}/></button>)}
                 </div>
               </div>
             )}
