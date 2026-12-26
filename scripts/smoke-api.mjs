@@ -7,6 +7,41 @@ async function request(path, options = {}) {
 function assert(condition, message) { if (!condition) throw new Error(message); }
 const health = await request('/health');
 assert(health.status === 200 && health.body.database === 'connected', 'API/database health check failed');
+
+const signupEmail = `twiggy-smoke-${Date.now()}@example.invalid`;
+const signup = await request('/api/auth/signup', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: signupEmail.toUpperCase(), password: 'ValidSmokePassword!23', name: 'Twiggy Smoke Test', city: 'Bengaluru' })
+});
+assert(signup.status === 201 && typeof signup.body.token === 'string' && signup.body.user?.email === signupEmail,
+  `Real account signup failed or email normalization was incorrect: ${JSON.stringify(signup.body)}`);
+const signupHeaders = { authorization: `Bearer ${signup.body.token}`, 'content-type': 'application/json' };
+const signupProfile = await request('/api/profile', { headers: signupHeaders });
+assert(signupProfile.status === 200 && signupProfile.body.profile.city === 'Bengaluru' &&
+  signupProfile.body.profile.diet === 'veg' && signupProfile.body.profile.budget === 500,
+  'Signup did not create the expected default food profile');
+
+const login = await request('/api/auth/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: signupEmail, password: 'ValidSmokePassword!23' })
+});
+assert(login.status === 200 && typeof login.body.token === 'string', 'A newly registered user could not sign in');
+
+const invalidPasswordLogin = await request('/api/auth/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: signupEmail, password: 'IncorrectSmokePassword!23' })
+});
+assert(invalidPasswordLogin.status === 401, 'Login accepted an incorrect password');
+
+const duplicateSignup = await request('/api/auth/signup', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: signupEmail, password: 'AnotherValidPassword!23', name: 'Duplicate User', city: 'Bengaluru' })
+});
+assert(duplicateSignup.status === 409, 'Signup accepted an email address that is already registered');
 const created = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ diet: 'veg', allergens: ['peanuts'], city: 'Bengaluru', budget: 500 })
