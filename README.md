@@ -180,24 +180,37 @@ Provider cost is reported only when the API has the matching provider-specific t
 
 A Render Blueprint is provided in `render.yaml` for the API, MCP server and static web app. A `vercel.json` is also provided if you prefer Vercel for the frontend.
 
+### Live deployment
+
+The current Render service endpoints are:
+
+- Web app: https://twiggy-web-04x4.onrender.com
+- Commerce API: https://twiggy-api-a2qn.onrender.com
+- MCP endpoint: https://twiggy-mcp-bkjl.onrender.com/mcp
+- API health: https://twiggy-api-a2qn.onrender.com/health
+- MCP health: https://twiggy-mcp-bkjl.onrender.com/health
+
+Render may take several minutes to deploy a new commit. Verify the API and MCP health endpoints after each deployment. The web app uses `VITE_API_BASE_URL`; the API uses `MCP_SERVER_BASE_URL` without the `/mcp` suffix; the MCP service uses `MCP_API_BASE_URL` and `CORS_ORIGIN`.
+
 ### Render deployment
 
-1. Create a PostgreSQL database on Neon (or another managed PostgreSQL provider) and copy its connection string with SSL enabled.
-2. In Render, choose **New → Blueprint**, connect this public GitHub repository and apply `render.yaml`.
-3. Set the prompted `DATABASE_URL` to the managed PostgreSQL connection string and `OPENAI_API_KEY` to your server-side API key.
-4. After the three services are created, copy the generated API `JWT_SECRET` into the MCP service's `JWT_SECRET` variable.
-5. Set the API service's `MCP_SERVER_BASE_URL` to the MCP service URL without `/mcp`.
-6. Set the MCP service's `MCP_API_BASE_URL` to the API service URL, and `CORS_ORIGIN` to the web app URL.
-7. Set the web service's `VITE_API_BASE_URL` to the API service URL, then redeploy the static site.
+1. Create a PostgreSQL database on Neon or another managed PostgreSQL provider. Copy its SSL-enabled connection string.
+2. In Render, choose **New → Blueprint**, connect this public repository and apply `render.yaml`.
+3. Enter the database connection string in the API service's `DATABASE_URL` variable. The Blueprint intentionally does not reference a database resource that it does not create.
+4. Set the API `JWT_SECRET`; copy the same value to the MCP service.
+5. Set `AI_PROVIDER=groq` and `GROQ_API_KEY` for the default Groq configuration. `AI_MODEL` defaults to `openai/gpt-oss-120b`. Alternatively, set `AI_PROVIDER=openai` and `OPENAI_API_KEY`.
+6. Set the API `MCP_SERVER_BASE_URL` to the MCP service URL without `/mcp`.
+7. Set the MCP `MCP_API_BASE_URL` to the API service URL and `CORS_ORIGIN` to the web app URL.
+8. Set the web `VITE_API_BASE_URL` to the API service URL and redeploy the static site.
 
-The API start command applies the Prisma schema and seeds the dataset. The dataset is downloaded during the API build. Never commit database URLs, JWT secrets or API keys.
+The API start command applies the Prisma schema and seeds the dataset. The dataset is downloaded during the API build. Never commit database URLs, JWT secrets or provider API keys.
 
 ### Vercel frontend alternative
 
 Import the repository into Vercel with the repository root as the project root. Set `VITE_API_BASE_URL` to the deployed API URL and deploy using the included `vercel.json`. The API and MCP server still need to be deployed separately.
 
-Free web services may sleep when idle. Use an always-on plan if the challenge evaluator requires consistently low cold-start latency.
+### Implemented safeguards and remaining evaluation
 
-### Current scope
+Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; profile-budget checks; opening-hours checks; server-verified high-value approval; single-use order confirmations; automatic simulated order progression; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
 
-Stage 1 authentication/data foundation, Stage 2 Commerce API, Stage 3 authenticated MCP server, Stage 4 Genie web app/agent, Stage 5 evaluation harness and Stage 6 deployment configuration are committed. The services still need to be deployed with your database URL and OpenAI API key, and the full evaluation suite must be run before the final walkthrough.
+The evaluation harness supports checkpointing and resuming. A prior Groq run stopped before executing any intent because the provider's daily token quota was exhausted. That run is an infrastructure failure, not a task-success result. Do not report a task-success percentage until a fresh run completes.
