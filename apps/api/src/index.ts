@@ -383,6 +383,7 @@ const restaurantQuerySchema = z.object({
   openNow: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
   vegOnly: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
   maxDistanceKm: z.coerce.number().positive().max(100).optional(),
+  maxEtaMinutes: z.coerce.number().int().positive().max(360).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0)
 });
@@ -580,6 +581,23 @@ app.get('/api/restaurants', authenticate, async (req: AuthRequest, res, next) =>
     }
     if (q.maxDistanceKm !== undefined) {
       filtered = filtered.filter(r => distanceKm(profile.lat!, profile.lng!, r.lat, r.lng) <= q.maxDistanceKm!);
+    }
+    if (q.maxEtaMinutes !== undefined) {
+      if (profile.lat === null || profile.lng === null || requestedCity !== normalizeCity(profile.city)) {
+        return res.status(400).json({ error: 'ETA filtering requires saved coordinates in your profile city' });
+      }
+      const prepStatsForEta = await prisma.dish.groupBy({
+        by: ['restaurantId'],
+        where: { restaurantId: { in: filtered.map(r => r.id) } },
+        _min: { prepMinutes: true }
+      });
+      const prepByRestaurantForEta = new Map(prepStatsForEta.map(item => [item.restaurantId, item._min.prepMinutes]));
+      filtered = filtered.filter(restaurant => {
+        const prep = prepByRestaurantForEta.get(restaurant.id);
+        if (prep == null) return false;
+        const travel = Math.ceil(distanceKm(profile.lat!, profile.lng!, restaurant.lat, restaurant.lng) / 20 * 60);
+        return travel + prep <= q.maxEtaMinutes!;
+      });
     }
     const total = filtered.length;
     const page = filtered.slice(q.offset, q.offset + q.limit);

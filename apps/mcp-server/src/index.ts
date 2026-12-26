@@ -128,6 +128,7 @@ function registerTools(server: McpServer, token: string) {
       openNow: z.boolean().optional(),
       vegOnly: z.boolean().optional(),
       maxDistanceKm: z.number().positive().max(100).optional(),
+      maxEtaMinutes: z.number().int().positive().max(360).optional(),
       limit: z.number().int().min(1).max(50).optional(),
       offset: z.number().int().min(0).optional()
     })
