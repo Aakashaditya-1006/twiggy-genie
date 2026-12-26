@@ -1026,7 +1026,7 @@ app.get('/api/chat/sessions', authenticate, async (req: AuthRequest, res, next) 
       where: { userId: req.userId! },
       orderBy: { updatedAt: 'desc' },
       take: 50,
-      include: { messages: { orderBy: { createdAt: 'asc' }, take: 1 } }
+      include: { messages: { orderBy: { createdAt: 'desc' }, take: 1 } }
     });
     return res.json({ sessions: sessions.map(session => ({
       id: session.id, title: session.title, createdAt: session.createdAt, updatedAt: session.updatedAt,
