@@ -1127,3 +1127,79 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
  .auth-overlay .auth-card-heading h2{font-size:34px!important}
 }
 @media(prefers-reduced-motion:reduce){.auth-overlay .auth-background-art img{animation:none!important;transform:none!important}.auth-overlay *{transition:none!important}}
+
+
+/* Final auth screenshot correction: clean food photography, no poster lettering baked into the image. */
+.auth-overlay .auth-background-art img{
+  object-fit:cover!important;
+  object-position:center 42%!important;
+  filter:saturate(1.08) contrast(1.06)!important;
+}
+.auth-overlay .auth-background-shade{
+  background:linear-gradient(90deg,rgba(32,0,9,.72),rgba(32,0,9,.58)),linear-gradient(0deg,rgba(24,0,7,.54),rgba(24,0,7,.18))!important;
+}
+.auth-overlay .auth-overlay-brand{
+  width:min(100%,1320px);margin:0 auto;
+}
+.auth-overlay .auth-overlay-brand .brand-mark{
+  gap:9px!important;font-size:21px!important;white-space:nowrap;
+}
+.auth-overlay .auth-overlay-brand .brand-light{color:#ffbd59!important}
+.auth-overlay .auth-poster-copy h1{
+  max-width:700px!important;
+  font-size:clamp(54px,7.5vw,108px)!important;
+  line-height:.88!important;
+  letter-spacing:-.025em!important;
+  text-wrap:balance;
+}
+.auth-overlay .auth-poster-copy h1 em{display:inline-block}
+@media(max-width:680px){
+ .auth-overlay{min-height:100svh!important;height:auto!important;padding:14px 14px 12px!important}
+ .auth-overlay .auth-background-art img{object-position:58% center!important}
+ .auth-overlay .auth-background-shade{
+   background:linear-gradient(180deg,rgba(26,0,7,.55),rgba(26,0,7,.72))!important;
+ }
+ .auth-overlay .auth-overlay-brand{
+   min-height:38px;align-items:center!important;
+ }
+ .auth-overlay .auth-overlay-brand .brand-mark{font-size:19px!important}
+ .auth-overlay .auth-overlay-tagline{font-size:8px!important;letter-spacing:.08em!important}
+ .auth-overlay .auth-overlay-main{
+   flex:1;justify-content:center!important;gap:15px!important;
+   padding:clamp(20px,4vh,38px) 0 16px!important;
+ }
+ .auth-overlay .auth-poster-copy{text-align:left!important;padding:0 5px!important}
+ .auth-overlay .auth-poster-kicker{font-size:8px!important;letter-spacing:.13em!important}
+ .auth-overlay .auth-poster-copy h1{
+   margin:9px 0 7px!important;
+   font-size:clamp(36px,9vw,52px)!important;
+   line-height:.91!important;letter-spacing:-.02em!important;
+ }
+ .auth-overlay .auth-poster-copy p{
+   margin:7px 0 0!important;max-width:300px!important;
+   font-size:11px!important;line-height:1.4!important;
+ }
+ .auth-overlay .auth-panel{
+   width:100%!important;max-width:440px!important;align-self:center;
+   padding:20px 18px 17px!important;border-radius:17px!important;
+ }
+ .auth-overlay .auth-card-heading{margin-bottom:14px!important}
+ .auth-overlay .auth-card-heading h2{font-size:35px!important;margin:8px 0 5px!important}
+ .auth-overlay .auth-card-heading p{font-size:11px!important}
+ .auth-overlay .auth-tabs{margin-bottom:14px!important}
+ .auth-overlay .auth-tabs button{min-height:42px!important}
+ .auth-overlay .auth-card label{gap:5px!important;margin-bottom:11px!important;font-size:11px!important}
+ .auth-overlay .auth-card input,.auth-overlay .auth-card select{min-height:44px!important;padding:0 12px!important;font-size:16px!important}
+ .auth-overlay .primary-button.full{min-height:49px!important;margin-top:3px!important}
+ .auth-overlay .auth-foot{margin-top:12px!important;font-size:9px!important}
+ .auth-overlay .auth-overlay-footer{padding:0 2px!important;font-size:7px!important}
+}
+@media(max-height:760px) and (max-width:680px){
+ .auth-overlay .auth-overlay-main{padding:12px 0!important;gap:10px!important}
+ .auth-overlay .auth-poster-copy h1{font-size:35px!important}
+ .auth-overlay .auth-poster-copy p{display:none}
+ .auth-overlay .auth-panel{padding:15px!important}
+ .auth-overlay .auth-card-heading{margin-bottom:10px!important}
+ .auth-overlay .auth-card label{margin-bottom:8px!important}
+ .auth-overlay .auth-foot{margin-top:8px!important}
+}

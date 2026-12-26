@@ -708,7 +708,7 @@ export default function App() {
     return (
       <div className="auth-shell auth-overlay">
         <div className="auth-background-art" aria-hidden="true">
-          <img src="/assets/twiggy-auth-burger.webp" alt="" />
+          <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1800&q=90" alt="" />
         </div>
         <div className="auth-background-shade" aria-hidden="true" />
         <header className="auth-overlay-brand">
@@ -717,9 +717,9 @@ export default function App() {
         </header>
         <main className="auth-overlay-main">
           <div className="auth-poster-copy">
-            <span className="auth-poster-kicker">A LITTLE MORE FLAVOUR IN EVERY DAY</span>
-            <h1>FOLLOW<br/>YOUR <em>CRAVINGS.</em></h1>
-            <p>Discover food that fits your taste, your budget and your way of eating.</p>
+            <span className="auth-poster-kicker">YOUR FOOD. YOUR WAY.</span>
+            <h1>GOOD FOOD.<br/><em>NO GUESSWORK.</em></h1>
+            <p>Find something you'll love. Order with confidence.</p>
           </div>
           <section className="auth-panel">
             <div className="auth-card-heading">
