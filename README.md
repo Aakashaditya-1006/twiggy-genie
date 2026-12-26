@@ -81,7 +81,7 @@ All commerce routes below require `Authorization: Bearer <JWT>`, except health, 
 - Closed restaurants cannot receive new cart items or orders.
 - Order preview is mandatory. Its confirmation ID is user-bound, expires after 10 minutes, and is single-use.
 - Cart changes invalidate outstanding confirmations. Order placement revalidates the cart snapshot and profile inside a serializable database transaction.
-- Explicit user total caps are parsed from chat context and injected into cart mutations as `maxTotal`; the Commerce API rejects mutations and previews that exceed the cap.
+- The saved profile budget is a default meal-spend preference, not a hard checkout ceiling. Explicit total caps stated in the current request are enforced on cart mutations by the Commerce API and checked by the agent before creating an order preview.
 - For orders above ₹2,000, preview marks a second approval as required. Placement returns HTTP 409 unless the agent supplies `highValueApproval: true` after obtaining that additional explicit user approval.
 - The simulator advances `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
 
@@ -150,11 +150,11 @@ npm run test:mcp
 npm run test:agent
 ```
 
-The agent smoke test skips when `OPENAI_API_KEY` is not configured.
+The agent smoke test uses the configured provider when available and exercises the deterministic fallback when no provider key is configured. In fallback mode it also verifies that an explicit request budget blocks an over-limit order preview.
 
 ### Continuous integration
 
-GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests and MCP smoke tests. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
+GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
 Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/51796533278). The dependency audit reported zero vulnerabilities.
 
@@ -211,6 +211,6 @@ Import the repository into Vercel with the repository root as the project root. 
 
 ### Implemented safeguards and remaining evaluation
 
-Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; profile-budget checks; opening-hours checks; server-verified high-value approval; single-use order confirmations; automatic simulated order progression; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
+Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; default-budget recommendation preference and explicit request-budget caps; opening-hours checks; server-verified high-value approval; single-use order confirmations; automatic simulated order progression; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
 
 The evaluation harness supports checkpointing and resuming. A prior Groq run stopped before executing any intent because the provider's daily token quota was exhausted. That run is an infrastructure failure, not a task-success result. Do not report a task-success percentage until a fresh run completes.
