@@ -1532,3 +1532,61 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
  .genie-prompt-icon{width:36px;height:36px}
  .genie-trust-strip{justify-content:flex-start;gap:9px 15px;margin-top:17px;font-size:8px}
 }
+
+
+/* Competition Stage 2: information-dense, image-led restaurant and dish result cards. */
+.restaurant-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))!important;gap:18px!important}
+.restaurant-card,.menu-card{
+ overflow:hidden!important;border:1px solid #eadbc5!important;border-radius:17px!important;
+ background:#fffdf7!important;box-shadow:0 8px 24px rgba(58,31,16,.07)!important;
+ transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease!important;
+}
+.restaurant-card:hover,.menu-card:hover{transform:translateY(-3px)!important;border-color:#d8b77e!important;box-shadow:0 16px 32px rgba(58,31,16,.12)!important}
+.restaurant-card>.food-image-frame,.menu-card>.food-image-frame{height:178px!important;overflow:hidden!important}
+.restaurant-card>.food-image-frame img,.menu-card>.food-image-frame img{width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+.restaurant-card:hover>.food-image-frame img,.menu-card:hover>.food-image-frame img{transform:scale(1.045)}
+.restaurant-card-top,.menu-card-top{padding:13px 15px 0!important}
+.result-card-copy{padding:8px 16px 4px}
+.result-card-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.result-card-title-row h3{margin:0!important;font-size:17px!important;line-height:1.25!important}
+.result-price-band{flex:0 0 auto;padding:5px 8px;border-radius:7px;background:#f3ead8;color:#77552e;font:700 9px 'DM Mono',monospace}
+.result-card-copy>p{margin:6px 0 12px!important;color:#857765!important;font-size:11px!important}
+.result-card-facts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#7d786e;font:10px 'DM Mono',monospace}
+.result-card-facts>span{display:inline-flex;align-items:center;gap:5px}
+.result-status i{width:7px;height:7px;border-radius:50%;background:#9b9b91}
+.result-status.listed-open i{background:#7c9b42;box-shadow:0 0 0 3px #7c9b421b}
+.result-status.listed-closed i{background:#bd8050}
+.restaurant-card .restaurant-menu-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:calc(100% - 32px)!important;margin:16px!important;padding:12px 15px!important;border-radius:10px!important;background:#801c2b!important;color:#fff5e5!important;font-size:11px!important;font-weight:800!important}
+.menu-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr))!important;gap:16px!important}
+.menu-card .food-image-frame{height:165px!important}
+.menu-card-top{display:flex!important;align-items:center!important;justify-content:space-between!important}
+.result-dish-copy{padding:9px 15px 2px}
+.result-dish-copy h3{margin:3px 0 10px!important;font-size:16px!important;line-height:1.25!important}
+.result-dish-facts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.result-dish-facts span{padding:5px 7px;border-radius:6px;background:#f3ead8;color:#705d49;font:700 8px 'DM Mono',monospace;letter-spacing:.02em}
+.result-dish-facts span:first-child{background:#eaf1df;color:#526c2b}
+.result-allergen-note{display:flex;align-items:flex-start;gap:5px;margin-top:10px!important;color:#9a4d32!important;font-size:10px!important;line-height:1.4}
+.result-allergen-note svg{flex:0 0 auto}
+.menu-card-bottom{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:14px 15px 15px!important;margin-top:10px!important;border-top:1px solid #efe5d5!important}
+.menu-card-bottom>strong{font-size:20px!important;color:#791d2b!important}
+.menu-card .add-dish-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border-radius:9px!important;padding:10px 13px!important;background:#801c2b!important;color:#fff5e5!important;font-size:10px!important;font-weight:800!important}
+.menu-card .blocked-label{max-width:58%;color:#a04b36!important;font-size:9px!important;line-height:1.4}
+@media(max-width:620px){
+ .restaurant-grid,.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .restaurant-card>.food-image-frame,.menu-card>.food-image-frame{height:125px!important}
+ .restaurant-card-top,.menu-card-top{padding:9px 9px 0!important}
+ .result-card-copy{padding:7px 10px 2px}
+ .result-card-title-row h3,.result-dish-copy h3{font-size:13px!important}
+ .result-price-band{font-size:7px;padding:4px 5px}
+ .result-card-copy>p{font-size:9px!important;margin:5px 0 9px!important}
+ .result-card-facts{font-size:8px;gap:7px}
+ .restaurant-card .restaurant-menu-button{width:calc(100% - 20px)!important;margin:10px!important;padding:9px 7px!important;font-size:9px!important}
+ .result-dish-copy{padding:7px 10px 2px}
+ .result-dish-facts{gap:4px}
+ .result-dish-facts span{font-size:7px;padding:4px 5px}
+ .result-allergen-note{font-size:8px!important}
+ .menu-card-bottom{padding:10px!important;gap:5px!important}
+ .menu-card-bottom>strong{font-size:16px!important}
+ .menu-card .add-dish-button{padding:8px!important;font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){.restaurant-card,.menu-card,.restaurant-card img,.menu-card img{transition:none!important}}
