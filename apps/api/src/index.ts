@@ -519,12 +519,23 @@ async function getUserProfile(userId: string) {
 }
 
 async function getActiveCart(userId: string) {
-  return prisma.cart.upsert({
-    where: { userId },
-    create: { userId },
-    update: {},
-    include: { items: { include: { dish: { include: { restaurant: true } } } } }
-  });
+  const include = { items: { include: { dish: { include: { restaurant: true } } } } } as const;
+  try {
+    return await prisma.cart.upsert({
+      where: { userId },
+      create: { userId },
+      update: {},
+      include
+    });
+  } catch (error) {
+    // Concurrent first requests can race on the unique userId constraint.
+    // The winning request creates the cart; the others should read that cart.
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      const existing = await prisma.cart.findUnique({ where: { userId }, include });
+      if (existing) return existing;
+    }
+    throw error;
+  }
 }
 
 function cartSnapshot(cart: { id: string; items: Array<{ dishId: string; quantity: number; dish: { price: number; restaurantId: string } }> }) {
