@@ -24,6 +24,7 @@ jobs:
       JWT_SECRET: ci-only-secret-value-that-is-long-enough
       MCP_API_BASE_URL: http://localhost:4000
       MCP_PORT: 4100
+      TWIGGY_TEST_NOW: '2026-12-26T18:00:00+05:30'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

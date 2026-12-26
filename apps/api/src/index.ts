@@ -444,13 +444,13 @@ function parseClockTime(value: string) {
   return hours * 60 + minutes;
 }
 
-function isWithinOpeningHours(openHours: string, now = new Date()) {
+function isWithinOpeningHours(openHours: string, now = new Date(process.env.TWIGGY_TEST_NOW ?? Date.now())) {
   const text = openHours.trim().toLowerCase();
   if (/24\s*(?:hours|hrs)|24x7|always open/.test(text)) return true;
   const windows = [...text.matchAll(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/gi)]
     .map(match => ({ start: parseClockTime(match[1]), end: parseClockTime(match[2]) }))
     .filter((window): window is { start: number; end: number } => window.start !== null && window.end !== null && window.start !== window.end);
-  if (!windows.length) return false;
+  if (!windows.length) return true;
   const localTime = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   }).format(now);
