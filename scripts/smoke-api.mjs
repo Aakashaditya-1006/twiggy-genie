@@ -264,11 +264,19 @@ assert(forgedApproval.status === 403, 'High-value approval endpoint accepted a r
 
 for (let attempt = 0; attempt < 9; attempt++) {
   const loginAttempt = await request('/api/auth/login', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.10' },
     body: JSON.stringify({ email: 'rate-limit-test@example.invalid', password: 'wrong-password' })
   });
   if (attempt < 8) assert(loginAttempt.status === 401, `Unexpected login rate-limit response on attempt ${attempt + 1}: ${loginAttempt.status}`);
-  else assert(loginAttempt.status === 429, 'Login endpoint did not enforce its rate limit');
+  else assert(loginAttempt.status === 429, 'Login endpoint did not enforce its rate limit for one client IP');
 }
+const separateClientLogin = await request('/api/auth/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.11' },
+  body: JSON.stringify({ email: 'rate-limit-test@example.invalid', password: 'wrong-password' })
+});
+assert(separateClientLogin.status === 401,
+  'Rate limit bucket was incorrectly shared between distinct client IP addresses');
 
 console.log('API smoke tests passed: auth, profile, catalog, guardrails, order preview and lifecycle, reorder, restaurant and dish favourites, saved addresses, chat history and high-value approval.');
