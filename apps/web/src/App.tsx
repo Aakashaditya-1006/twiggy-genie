@@ -706,30 +706,26 @@ export default function App() {
 
   if (!token) {
     return (
-      <div className="auth-shell auth-editorial">
-        <main className="auth-layout">
-          <section className="auth-showcase">
-            <header className="auth-brandline">
-              <div className="brand-mark"><span className="brand-icon"><ChefHat size={21} /></span><span>Twiggy<span className="brand-light">Genie</span></span></div>
-              <span className="auth-brand-kicker">FOOD, WITH INTELLIGENCE</span>
-            </header>
-            <div className="auth-showcase-copy">
-              <div className="eyebrow"><Sparkles size={13} /> YOUR CRAVINGS, CONSIDERED</div>
-              <h1>Don't eat light.<br />Eat <em>brilliantly.</em></h1>
-              <p>Find food that fits your taste, your budget and the way you want to eat. One thoughtful order at a time.</p>
-            </div>
-            <div className="auth-hero-photo">
-              <img src="/assets/twiggy-auth-burger.webp" alt="Juicy cheeseburger with melted cheese" />
-              <span className="auth-photo-sticker">CRAVINGS<br />HANDLED.</span>
-              <span className="auth-photo-index">01 / FRESHLY PICKED</span>
-            </div>
-            <footer className="auth-showcase-footer"><span>DISCOVER. DECIDE. ORDER.</span><span>MADE FOR GOOD TASTE ↗</span></footer>
-          </section>
+      <div className="auth-shell auth-overlay">
+        <div className="auth-background-art" aria-hidden="true">
+          <img src="/assets/twiggy-auth-burger.webp" alt="" />
+        </div>
+        <div className="auth-background-shade" aria-hidden="true" />
+        <header className="auth-overlay-brand">
+          <div className="brand-mark"><span className="brand-icon"><ChefHat size={21} /></span><span>Twiggy<span className="brand-light">Genie</span></span></div>
+          <span className="auth-overlay-tagline">GOOD FOOD. GOOD MOOD.</span>
+        </header>
+        <main className="auth-overlay-main">
+          <div className="auth-poster-copy">
+            <span className="auth-poster-kicker">A LITTLE MORE FLAVOUR IN EVERY DAY</span>
+            <h1>FOLLOW<br/>YOUR <em>CRAVINGS.</em></h1>
+            <p>Discover food that fits your taste, your budget and your way of eating.</p>
+          </div>
           <section className="auth-panel">
             <div className="auth-card-heading">
-              <span className="eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : 'LET’S GET YOU STARTED'}</span>
-              <h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2>
-              <p>{authMode === 'login' ? 'Sign in and pick up where your appetite left off.' : 'Create your account to make every order feel personal.'}</p>
+              <span className="eyebrow">{authMode === 'login' ? 'WELCOME BACK' : 'YOUR TABLE IS WAITING'}</span>
+              <h2>{authMode === 'login' ? 'Sign in.' : 'Create account.'}</h2>
+              <p>{authMode === 'login' ? 'Pick up where your appetite left off.' : 'A few details, then something delicious.'}</p>
             </div>
             <div className="auth-card">
               <div className="auth-tabs">
@@ -744,9 +740,9 @@ export default function App() {
               <button className="primary-button full" onClick={authenticate}>{authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowUp size={16} /></button>
             </div>
             <div className="auth-foot"><ShieldCheck size={14} /> Your profile and orders are scoped to your account.</div>
-            <div className="auth-panel-bottom"><span>GOOD FOOD STARTS HERE.</span><span>TWIGGY GENIE © 2026</span></div>
           </section>
         </main>
+        <footer className="auth-overlay-footer"><span>DISCOVER. DECIDE. ORDER.</span><span>TWIGGY GENIE © 2026</span></footer>
       </div>
     );
   }
