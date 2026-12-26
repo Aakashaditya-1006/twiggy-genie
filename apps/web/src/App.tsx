@@ -377,7 +377,7 @@ export default function App() {
   async function reorderPreviousOrder(orderId: string) {
     if (!token || !window.confirm('Replace your current cart with the items from this previous order? Items will be rechecked against your current diet and allergen settings.')) return;
     setReorderBusy(orderId); setChatError('');
-    try { const result = await api(`/api/orders/${encodeURIComponent(orderId)}/reorder`, token, { method: 'POST' }); setCart(result.cart); setActiveTab('cart'); setMobilePanel(false); setChatError('Previous order items added. Review your cart and create a fresh order preview before confirming.'); }
+    try { const result = await api(`/api/orders/${encodeURIComponent(orderId)}/reorder`, token, { method: 'POST' }); invalidateOrderPreview(); setCart(result.cart); setActiveTab('cart'); setMobilePanel(false); setChatError('Previous order items added. Review your cart and create a fresh order preview before confirming.'); }
     catch (error) { setChatError(error instanceof Error ? error.message : 'Could not reorder this order'); }
     finally { setReorderBusy(null); }
   }
@@ -406,18 +406,24 @@ export default function App() {
     finally { setTrackingBusy(false); }
   }
 
+  function invalidateOrderPreview() {
+    toolHistoryRef.current = [];
+    setToolHistory([]);
+  }
+
   async function changeCartQuantity(itemId: string, quantity: number) {
     if (!token) return;
     try {
       if (quantity < 1) await api(`/api/cart/items/${encodeURIComponent(itemId)}`, token, { method: 'DELETE' });
       else await api(`/api/cart/items/${encodeURIComponent(itemId)}`, token, { method: 'PATCH', body: JSON.stringify({ quantity }) });
+      invalidateOrderPreview();
       const result = await api('/api/cart', token); setCart(result.cart);
     } catch (error) { setChatError(error instanceof Error ? error.message : 'Could not update cart'); }
   }
 
   async function clearCart() {
     if (!token || !window.confirm('Remove all items from your cart?')) return;
-    try { await api('/api/cart', token, { method: 'DELETE' }); const result = await api('/api/cart', token); setCart(result.cart); }
+    try { await api('/api/cart', token, { method: 'DELETE' }); invalidateOrderPreview(); const result = await api('/api/cart', token); setCart(result.cart); }
     catch (error) { setChatError(error instanceof Error ? error.message : 'Could not clear cart'); }
   }
 
@@ -426,6 +432,7 @@ export default function App() {
     setAddingDish(dishId); setMenuError('');
     try {
       await api('/api/cart/items', token, { method: 'POST', body: JSON.stringify({ dishId, quantity: 1 }) });
+      invalidateOrderPreview();
       const result = await api('/api/cart', token);
       setCart(result.cart);
     } catch (error) { setMenuError(error instanceof Error ? error.message : 'Could not add dish to cart'); }
