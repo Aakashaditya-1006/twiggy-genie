@@ -795,6 +795,14 @@ app.post('/api/orders/preview', authenticate, async (req: AuthRequest, res, next
     if (!validation.ok) return res.status(validation.status).json({ error: validation.error });
     const deliveryAddress = parsed.data.deliveryAddress ?? profile.address;
     if (!deliveryAddress) return res.status(400).json({ error: 'Delivery address is required in profile or preview request' });
+    if (parsed.data.deliveryAddress && parsed.data.deliveryAddress !== profile.address) {
+      const savedAddress = await prisma.savedAddress.findFirst({
+        where: { userId: req.userId!, addressLine: parsed.data.deliveryAddress, city: normalizeCity(profile.city) }
+      });
+      if (!savedAddress) {
+        return res.status(409).json({ error: 'Choose your saved profile address or a saved delivery address. New addresses must be saved before checkout.' });
+      }
+    }
 
     await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
     const confirmation = await prisma.orderConfirmation.create({
