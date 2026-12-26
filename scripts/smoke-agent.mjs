@@ -121,7 +121,8 @@ if (!providerKey) {
   if (!capStream.includes('Order preview blocked')) {
     throw new Error('Rule-based fallback did not block a preview above the explicit request cap');
   }
-  if (/event: tool_start\\r?\\ndata:.*preview_order/.test(capStream)) {
+  const toolStartBlocks = capStream.split('\n\n').filter(block => block.startsWith('event: tool_start'));
+  if (toolStartBlocks.some(block => block.includes('"name":"preview_order"'))) {
     throw new Error('Rule-based fallback called preview_order despite an exceeded explicit request cap');
   }
 }
