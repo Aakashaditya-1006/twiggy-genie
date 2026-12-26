@@ -244,15 +244,18 @@ app.patch('/api/profile', authenticate, async (req: AuthRequest, res, next) => {
     }
     if (data.diet) data.diet = data.diet as Diet;
     const currentProfile = await getUserProfile(req.userId!);
-    if (data.city && normalizeCity(data.city) !== normalizeCity(currentProfile.city) &&
-        data.lat === undefined && data.lng === undefined) {
-      // Coordinates are city-specific; discard stale coordinates on a city-only update.
-      data.lat = null;
-      data.lng = null;
-    }
+    const cityChangedWithoutNewCoordinates =
+      data.city !== undefined &&
+      normalizeCity(data.city) !== normalizeCity(currentProfile.city) &&
+      data.lat === undefined &&
+      data.lng === undefined;
+    // Coordinates are city-specific; clear stale coordinates on a city-only update.
+    const updateData = cityChangedWithoutNewCoordinates
+      ? { ...data, lat: null, lng: null }
+      : data;
     const profile = await prisma.profile.update({
       where: { userId: req.userId! },
-      data
+      data: updateData
     });
     return res.json({ profile });
   } catch (error) {
