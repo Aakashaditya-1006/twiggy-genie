@@ -259,7 +259,8 @@ const savedAddressSchema = z.object({
   recipient: z.string().trim().max(100).optional(),
   phone: z.string().trim().max(20).optional(),
   addressLine: z.string().trim().min(5).max(300),
-  city: z.string().trim().min(2).max(80),
+  city: z.preprocess(value => typeof value === 'string' ? normalizeCity(value) : value,
+    z.enum(['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'])),
   isDefault: z.boolean().default(false)
 }).strict();
 const savedAddressUpdateSchema = savedAddressSchema.partial().strict().refine(value => Object.keys(value).length > 0, 'At least one field is required');

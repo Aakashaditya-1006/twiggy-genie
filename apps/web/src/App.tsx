@@ -823,7 +823,7 @@ export default function App() {
                 <label>Label<input value={addressDraft.label} onChange={e => setAddressDraft({...addressDraft,label:e.target.value})} placeholder="Home / Work" /></label>
                 <label>Recipient<input value={addressDraft.recipient} onChange={e => setAddressDraft({...addressDraft,recipient:e.target.value})} placeholder="Name (optional)" /></label>
                 <label>Phone<input value={addressDraft.phone} onChange={e => setAddressDraft({...addressDraft,phone:e.target.value})} placeholder="Phone (optional)" /></label>
-                <label>City<input value={addressDraft.city} onChange={e => setAddressDraft({...addressDraft,city:e.target.value})} /></label>
+                <label>City<select value={addressDraft.city} onChange={e => setAddressDraft({...addressDraft,city:e.target.value})}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>
                 <label className="address-line-field">Full address<textarea rows={2} value={addressDraft.addressLine} onChange={e => setAddressDraft({...addressDraft,addressLine:e.target.value})} placeholder="House, street, area, landmark, PIN code" /></label>
                 <label className="address-default-check"><input type="checkbox" checked={addressDraft.isDefault} onChange={e => setAddressDraft({...addressDraft,isDefault:e.target.checked})} /> Set as default</label>
               </div>
