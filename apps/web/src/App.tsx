@@ -220,6 +220,8 @@ export default function App() {
   const [locating, setLocating] = useState(false);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [restaurants, setRestaurants] = useState<any[]>([]);
+  const [restaurantOffset, setRestaurantOffset] = useState(0);
+  const [restaurantTotal, setRestaurantTotal] = useState(0);
   const [restaurantLoading, setRestaurantLoading] = useState(false);
   const [restaurantError, setRestaurantError] = useState('');
   const [restaurantQuery, setRestaurantQuery] = useState('');
@@ -254,6 +256,22 @@ export default function App() {
   useEffect(() => { toolHistoryRef.current = toolHistory; }, [toolHistory]);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, toolEvents]);
+
+  // The order simulator advances status on the server. Keep an open tracking
+  // view synchronized without requiring the user to press Refresh repeatedly.
+  useEffect(() => {
+    if (!token || !trackedOrder?.id || ['DELIVERED', 'CANCELLED'].includes(trackedOrder.status)) return;
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      try {
+        const result = await api('/api/orders/' + encodeURIComponent(trackedOrder.id), token);
+        if (!cancelled && result.order) setTrackedOrder(result.order);
+      } catch (error) {
+        if (!cancelled) setTrackingError(error instanceof Error ? error.message : 'Could not refresh order status');
+      }
+    }, 10000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [token, trackedOrder?.id, trackedOrder?.status]);
 
   const refreshData = useCallback(async (auth: string) => {
     const [p, c, o, f, d, sessionResult] = await Promise.all([
@@ -311,6 +329,7 @@ export default function App() {
 
   async function clearRestaurantFilters() {
     setRestaurantQuery('');
+    setRestaurantOffset(0);
     setCuisineFilter('');
     setRatingFilter('0');
     setPriceFilter('');
@@ -321,8 +340,10 @@ export default function App() {
     setRestaurantLoading(true);
     setRestaurantError('');
     try {
-      const result = await api(`/api/restaurants?${new URLSearchParams({ city: profile.city, limit: '50' }).toString()}`, token);
+      const result = await api(`/api/restaurants?${new URLSearchParams({ city: profile.city, limit: '50', offset: '0' }).toString()}`, token);
       setRestaurants(result.restaurants ?? []);
+      setRestaurantOffset(0);
+      setRestaurantTotal(Number(result.pagination?.total ?? result.restaurants?.length ?? 0));
     } catch (error) {
       setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants');
       setRestaurants([]);
@@ -426,11 +447,11 @@ export default function App() {
     }
   }
 
-  async function loadRestaurants() {
+  async function loadRestaurants(offset = 0) {
     if (!token || !profile) return;
     setRestaurantLoading(true); setRestaurantError('');
     try {
-      const params = new URLSearchParams({ city: profile.city, limit: '50' });
+      const params = new URLSearchParams({ city: profile.city, limit: '50', offset: String(offset) });
       if (cuisineFilter) params.set('cuisine', cuisineFilter);
       if (ratingFilter !== '0') params.set('minRating', ratingFilter);
       if (priceFilter) params.set('maxPriceBand', priceFilter);
@@ -442,6 +463,8 @@ export default function App() {
       if (etaFilter) params.set('maxEtaMinutes', etaFilter);
       const result = await api(`/api/restaurants?${params.toString()}`, token);
       setRestaurants(result.restaurants ?? []);
+      setRestaurantOffset(offset);
+      setRestaurantTotal(Number(result.pagination?.total ?? result.restaurants?.length ?? 0));
     } catch (error) { setRestaurantError(error instanceof Error ? error.message : 'Could not load restaurants'); setRestaurants([]); }
     finally { setRestaurantLoading(false); }
   }
@@ -778,7 +801,29 @@ export default function App() {
         setChatSessions(current => current.map(session => session.id === activeSessionId ? { ...session, title: messagesRef.current.find(message => message.role === 'user')?.content.slice(0, 54) || 'New chat', preview: messagesRef.current.find(message => message.role === 'user')?.content ?? '', updatedAt: new Date().toISOString() } : session).sort((a,b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
       }
     } catch (error) {
-      setChatError(error instanceof Error ? error.message : 'Agent request failed');
+      const message = error instanceof Error ? error.message : 'Agent request failed';
+      // Keep the user's prompt and a visible failure message in the session.
+      // Previously, a failed stream left the user turn only in React state;
+      // reloading the page silently discarded it.
+      const failedHistory = messagesRef.current.map((item, index) =>
+        index === messagesRef.current.length - 1 && item.role === 'assistant' && !item.content.trim()
+          ? { ...item, content: 'I could not complete that request. ' + message + ' You can retry or send another message.' }
+          : item
+      );
+      messagesRef.current = failedHistory;
+      setMessages(failedHistory);
+      let persistenceError = '';
+      if (activeSessionId) {
+        try {
+          await api('/api/chat/sessions/' + activeSessionId + '/messages', token, {
+            method: 'PUT',
+            body: JSON.stringify({ messages: failedHistory })
+          });
+        } catch (saveError) {
+          persistenceError = ' · Conversation could not be saved: ' + (saveError instanceof Error ? saveError.message : 'unknown error');
+        }
+      }
+      setChatError(message + persistenceError);
     } finally {
       setBusy(false);
       if (token) {
@@ -850,7 +895,7 @@ export default function App() {
         <div className="topbar-center"><span className="status-dot" /> COMMERCE AGENT <span className="topbar-divider">/</span> <span className="muted">{profile?.city ?? 'Loading profile'}</span></div>
         <div className="topbar-actions">
           <button className="explore-trigger" onClick={() => { setExplorerOpen(true); setSelectedRestaurant(null); }}> <Utensils size={15} /> Explore restaurants </button>
-          <button className="profile-chip" aria-label="Open food preferences" onClick={() => setProfileOpen(true)}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
+          <button className="profile-chip" aria-label="Open food preferences" onClick={() => void openProfileEditor()}><span className="avatar">{profile?.diet?.slice(0,1).toUpperCase() ?? 'U'}</span><span>{profile?.diet ?? 'Profile'}</span></button>
           <button className="icon-button" type="button" aria-label="Sign out" title="Sign out" onClick={logout}><LogOut size={17} /></button>
         </div>
       </header>
@@ -1052,7 +1097,7 @@ export default function App() {
                       <strong className="line-price">₹{item.quantity * item.dish?.price}</strong><button className="cart-remove" aria-label={`Remove ${item.dish?.name}`} onClick={() => void changeCartQuantity(item.id, 0)}><X size={13}/></button>
                     </div>)}
                   </div>
-                  <div className="cart-delivery-destination"><MapPin size={15}/><div><small>DELIVERING TO</small><strong>{profile?.address || savedAddresses.find((address: any) => address.isDefault)?.addressLine || 'Default address not set'}</strong><span>{profile?.city || savedAddresses.find((address: any) => address.isDefault)?.city || 'Choose a delivery city'}</span></div><button onClick={() => { setProfileDraft(profile); setProfileOpen(true); }}>Change</button></div>
+                  <div className="cart-delivery-destination"><MapPin size={15}/><div><small>DELIVERING TO</small><strong>{profile?.address || savedAddresses.find((address: any) => address.isDefault)?.addressLine || 'Default address not set'}</strong><span>{profile?.city || savedAddresses.find((address: any) => address.isDefault)?.city || 'Choose a delivery city'}</span></div><button onClick={() => void openProfileEditor()}>Change</button></div>
                   <div className="cart-price-breakdown"><div><span>Items ({cart.itemCount})</span><strong>₹{cart.total}</strong></div><div><span>Delivery fee</span><strong>Calculated at order preview</strong></div><div className="cart-grand-total"><span>Subtotal</span><strong>₹{cart.total}</strong></div></div>
                   <div className="cart-note"><ShieldCheck size={14}/> Items are checked against your saved diet and allergen preferences. Cart changes invalidate previous order previews.</div>
                   <button className="checkout-preview-button" onClick={() => { setActiveView('genie'); void sendMessage('Please validate my current cart, verify the delivery address and prepare a fresh order preview. Do not place the order yet.'); }}><span><strong>Review order</strong><small>Check totals, address and order conditions</small></span><span>Continue <ArrowUp size={15}/></span></button>
@@ -1143,10 +1188,10 @@ export default function App() {
                   <label>Distance<select value={distanceFilter} onChange={e => setDistanceFilter(e.target.value)}><option value="">Any distance</option><option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option></select></label>
                   <label>Delivery ETA<select value={etaFilter} onChange={e => setEtaFilter(e.target.value)}><option value="">Any ETA</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option><option value="120">Up to 120 min</option></select></label>
                   <label>Sort by<select value={restaurantSort} onChange={e => setRestaurantSort(e.target.value)}><option value="recommended">Recommended</option><option value="rating">Highest rated</option><option value="price">Lowest price band</option><option value="distance" disabled={profile?.lat == null || profile?.lng == null}>Nearest first</option><option value="name">Name A–Z</option></select></label>
-                  <div className="explorer-filter-actions"><button className="outline-button" onClick={() => void loadRestaurants()}><SlidersHorizontal size={14} /> Apply filters</button><button className="clear-filters-button" onClick={() => void clearRestaurantFilters()}>Clear all</button></div>
+                  <div className="explorer-filter-actions"><button className="outline-button" onClick={() => void loadRestaurants(0)}><SlidersHorizontal size={14} /> Apply filters</button><button className="clear-filters-button" onClick={() => void clearRestaurantFilters()}>Clear all</button></div>
                 </div>
                 <div className="dataset-notice"><ShieldCheck size={14} /> These are challenge dataset records, not verified live restaurant listings. Opening status is dataset-provided.</div>
-                {restaurantError && <div className="explorer-error" role="alert"><span>{restaurantError}</span><button type="button" onClick={() => void loadRestaurants()} disabled={restaurantLoading}>Retry</button></div>}
+                {restaurantError && <div className="explorer-error" role="alert"><span>{restaurantError}</span><button type="button" onClick={() => void loadRestaurants(restaurantOffset)} disabled={restaurantLoading}>Retry</button></div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <>
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
@@ -1162,6 +1207,13 @@ export default function App() {
                     </div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>Explore menu <ArrowUp size={13} /></button>
                   </article>)}</div>
+                  {restaurantTotal > 50 && <div className="restaurant-pagination" aria-label="Restaurant result pages">
+                    <span>Showing {restaurantOffset + 1}–{Math.min(restaurantOffset + restaurants.length, restaurantTotal)} of {restaurantTotal}</span>
+                    <div>
+                      <button type="button" className="outline-button" disabled={restaurantOffset === 0 || restaurantLoading} onClick={() => void loadRestaurants(Math.max(0, restaurantOffset - 50))}>Previous</button>
+                      <button type="button" className="outline-button" disabled={restaurantOffset + 50 >= restaurantTotal || restaurantLoading} onClick={() => void loadRestaurants(restaurantOffset + 50)}>Next</button>
+                    </div>
+                  </div>}
                   </>
                 )}
                 {!restaurantLoading && !restaurantError && visibleRestaurants.length === 0 && <div className="explorer-empty"><div className="explorer-empty-icon"><Search size={20} /></div><strong>No restaurants match these filters</strong><p>Try a broader cuisine, rating or delivery range, or clear the filters to see all dataset listings.</p><button className="outline-button" onClick={() => void clearRestaurantFilters()}>Clear filters</button></div>}

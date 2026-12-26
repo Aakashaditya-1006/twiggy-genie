@@ -1074,7 +1074,16 @@ app.put('/api/chat/sessions/:sessionId/messages', authenticate, async (req: Auth
     const messages = parsed.data.messages.filter(message => message.content.trim().length > 0).slice(-100);
     await prisma.$transaction(async tx => {
       await tx.chatMessage.deleteMany({ where: { sessionId: session.id } });
-      if (messages.length) await tx.chatMessage.createMany({ data: messages.map(message => ({ sessionId: session.id, role: message.role, content: message.content })) });
+      if (messages.length) {
+        const baseTime = Date.now();
+        await tx.chatMessage.createMany({
+          data: messages.map((message, index) => ({
+            sessionId: session.id, role: message.role, content: message.content,
+            // Keep message ordering deterministic when a streamed turn is saved in one batch.
+            createdAt: new Date(baseTime + index)
+          }))
+        });
+      }
       await tx.chatSession.update({ where: { id: session.id }, data: { title: chatSessionTitle(messages), updatedAt: new Date() } });
     });
     return res.json({ saved: true, count: messages.length });
@@ -1106,7 +1115,16 @@ app.put('/api/chat/history', authenticate, async (req: AuthRequest, res, next) =
       ?? await prisma.chatSession.create({ data: { userId: req.userId!, title: 'New chat' } });
     await prisma.$transaction(async tx => {
       await tx.chatMessage.deleteMany({ where: { sessionId: session.id } });
-      if (messages.length) await tx.chatMessage.createMany({ data: messages.map(message => ({ sessionId: session.id, role: message.role, content: message.content })) });
+      if (messages.length) {
+        const baseTime = Date.now();
+        await tx.chatMessage.createMany({
+          data: messages.map((message, index) => ({
+            sessionId: session.id, role: message.role, content: message.content,
+            // Keep message ordering deterministic when a streamed turn is saved in one batch.
+            createdAt: new Date(baseTime + index)
+          }))
+        });
+      }
       await tx.chatSession.update({ where: { id: session.id }, data: { title: chatSessionTitle(messages), updatedAt: new Date() } });
     });
     return res.json({ saved: true, count: messages.length });

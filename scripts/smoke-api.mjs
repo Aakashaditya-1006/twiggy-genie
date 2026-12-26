@@ -40,6 +40,17 @@ const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants) && restaurants.body.restaurants.length > 0,
   'No currently open restaurant is available for the ordering smoke test');
 
+const restaurantPageOne = await request('/api/restaurants?city=Bengaluru&limit=2&offset=0', { headers });
+const restaurantPageTwo = await request('/api/restaurants?city=Bengaluru&limit=2&offset=2', { headers });
+assert(restaurantPageOne.status === 200 && restaurantPageTwo.status === 200,
+  'Restaurant pagination requests failed');
+assert(restaurantPageOne.body.pagination?.total >= 4 &&
+  restaurantPageOne.body.restaurants.length === 2 && restaurantPageTwo.body.restaurants.length === 2,
+  'Restaurant pagination metadata or page size is incorrect');
+assert(restaurantPageOne.body.restaurants.every(item =>
+  !restaurantPageTwo.body.restaurants.some(nextItem => nextItem.id === item.id)
+), 'Restaurant pagination returned duplicate records across pages');
+
 const lowBudgetUser = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1 })
@@ -181,6 +192,25 @@ const chatSaved = await request('/api/chat/history', { method: 'PUT', headers, b
 assert(chatSaved.status === 200 && chatSaved.body.count === 2, 'Chat history save failed');
 const chatHistory = await request('/api/chat/history', { headers });
 assert(chatHistory.status === 200 && chatHistory.body.messages.length === 2, 'Chat history restore failed');
+
+const createdSession = await request('/api/chat/sessions', { method: 'POST', headers, body: JSON.stringify({}) });
+assert(createdSession.status === 201 && createdSession.body.session?.id, 'Chat session creation failed');
+const sessionId = createdSession.body.session.id;
+const sessionSaved = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}/messages`, {
+  method: 'PUT', headers,
+  body: JSON.stringify({ messages: [{ role: 'user', content: 'Find a mild vegetarian meal' }, { role: 'assistant', content: 'I found suitable options.' }] })
+});
+assert(sessionSaved.status === 200 && sessionSaved.body.count === 2, 'Chat session message save failed');
+const sessionRead = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { headers });
+assert(sessionRead.status === 200 && sessionRead.body.messages.length === 2, 'Chat session restore failed');
+const sessionList = await request('/api/chat/sessions', { headers });
+assert(sessionList.status === 200 && sessionList.body.sessions.some(session =>
+  session.id === sessionId && session.preview === 'I found suitable options.'
+), 'Chat session list did not return the latest message preview');
+const sessionDeleted = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE', headers });
+assert(sessionDeleted.status === 200, 'Chat session deletion failed');
+const deletedSessionRead = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { headers });
+assert(deletedSessionRead.status === 404, 'Deleted chat session remained accessible');
 const jainProfile = await request('/api/profile', {
   method: 'PATCH', headers,
   body: JSON.stringify({ diet: 'jain' })
