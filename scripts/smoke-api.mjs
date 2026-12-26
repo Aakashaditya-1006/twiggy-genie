@@ -9,7 +9,7 @@ const health = await request('/health');
 assert(health.status === 200 && health.body.database === 'connected', 'API/database health check failed');
 const created = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 })
+  body: JSON.stringify({ diet: 'veg', allergens: ['peanuts'], city: 'Bengaluru', budget: 500 })
 });
 assert(created.status === 201 && typeof created.body.token === 'string', 'Evaluator token creation failed');
 const headers = { authorization: `Bearer ${created.body.token}`, 'content-type': 'application/json' };
@@ -44,6 +44,16 @@ assert(lowBudgetPreview.status === 409, 'Preview accepted an order above the sav
 
 const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
+const outOfCity = await request('/api/restaurants?city=Mumbai&limit=1', { headers });
+assert(outOfCity.status === 200 && outOfCity.body.restaurants.length === 1, 'Cross-city discovery fixture unavailable');
+const outOfCityMenu = await request(`/api/restaurants/${encodeURIComponent(outOfCity.body.restaurants[0].id)}/menu?limit=100`, { headers });
+const outOfCityDish = outOfCityMenu.body.dishes?.find(dish => dish.eligibleForProfile !== false);
+assert(outOfCityDish, 'No eligible cross-city dish available for city guard test');
+const crossCityAdd = await request('/api/cart/items', {
+  method: 'POST', headers, body: JSON.stringify({ dishId: outOfCityDish.id, quantity: 1 })
+});
+assert(crossCityAdd.status === 409, 'Cross-city dish was accepted into the cart');
+
 const menu = await request('/api/restaurants/R001/menu?limit=100', { headers });
 assert(menu.status === 200 && Array.isArray(menu.body.dishes), 'R001 menu retrieval failed');
 const peanutDish = menu.body.dishes.find(dish => dish.id === 'D0010');
@@ -173,5 +183,14 @@ const forgedApproval = await request(`/api/orders/${encodeURIComponent(highPrevi
   method: 'POST', headers: highHeaders
 });
 assert(forgedApproval.status === 403, 'High-value approval endpoint accepted a request without MCP proof');
+
+for (let attempt = 0; attempt < 9; attempt++) {
+  const loginAttempt = await request('/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'rate-limit-test@example.invalid', password: 'wrong-password' })
+  });
+  if (attempt < 8) assert(loginAttempt.status === 401, `Unexpected login rate-limit response on attempt ${attempt + 1}: ${loginAttempt.status}`);
+  else assert(loginAttempt.status === 429, 'Login endpoint did not enforce its rate limit');
+}
 
 console.log('API smoke tests passed: auth, profile, catalog, guardrails, order preview and lifecycle, reorder, restaurant and dish favourites, saved addresses, chat history and high-value approval.');
