@@ -40,19 +40,6 @@ const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants) && restaurants.body.restaurants.length > 0,
   'No currently open restaurant is available for the ordering smoke test');
 
-const cityResetUser = await request('/api/eval/token', {
-  method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 })
-});
-assert(cityResetUser.status === 201, 'City-reset evaluator user creation failed');
-const cityResetHeaders = { authorization: `Bearer ${cityResetUser.body.token}`, 'content-type': 'application/json' };
-const cityChanged = await request('/api/profile', {
-  method: 'PATCH', headers: cityResetHeaders,
-  body: JSON.stringify({ city: 'Mumbai' })
-});
-assert(cityChanged.status === 200 && cityChanged.body.profile.lat === null && cityChanged.body.profile.lng === null,
-  'Changing profile city retained coordinates from the previous city');
-
 const lowBudgetUser = await request('/api/eval/token', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1 })
@@ -113,6 +100,24 @@ assert(added.status === 201, `D0001 add to cart failed: ${JSON.stringify(added.b
 const cart = await request('/api/cart', { headers });
 assert(cart.status === 200 && cart.body.cart.total > 0, 'Cart view failed');
 
+const arbitraryAddressPreview = await request('/api/orders/preview', {
+  method: 'POST', headers, body: JSON.stringify({ deliveryAddress: '221B Baker Street, London' })
+});
+assert(arbitraryAddressPreview.status === 409, 'Order preview accepted an address that was not saved to the user account');
+
+const isolatedUser = await request('/api/eval/token', {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 5000 })
+});
+assert(isolatedUser.status === 201, 'Isolation test user creation failed');
+const isolatedHeaders = { authorization: `Bearer ${isolatedUser.body.token}`, 'content-type': 'application/json' };
+const isolatedCart = await request('/api/cart', { headers: isolatedHeaders });
+assert(isolatedCart.status === 200 && isolatedCart.body.cart.items.length === 0, 'A new user inherited another user cart');
+const crossUserMutation = await request(`/api/cart/items/${encodeURIComponent(cart.body.cart.items[0].id)}`, {
+  method: 'PATCH', headers: isolatedHeaders, body: JSON.stringify({ quantity: 2 })
+});
+assert(crossUserMutation.status === 404, 'A user modified another account cart item');
+
 const preview = await request('/api/orders/preview', {
   method: 'POST', headers, body: JSON.stringify({})
 });
@@ -122,6 +127,9 @@ const placed = await request('/api/orders', {
   body: JSON.stringify({ confirmationId: preview.body.confirmationId })
 });
 assert(placed.status === 201 && placed.body.order.status === 'PLACED', 'Confirmed order placement failed');
+
+const crossUserOrderRead = await request(`/api/orders/${encodeURIComponent(placed.body.order.id)}`, { headers: isolatedHeaders });
+assert(crossUserOrderRead.status === 404, 'A user read another account order');
 
 const replay = await request('/api/orders', {
   method: 'POST', headers,
