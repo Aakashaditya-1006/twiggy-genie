@@ -43,7 +43,7 @@ model User {
   addresses     SavedAddress[]
   favoriteRestaurants FavoriteRestaurant[]
   favoriteDishes FavoriteDish[]
-  chatSession ChatSession?
+  chatSessions ChatSession[]
 }
 
 model Profile {
@@ -187,11 +187,13 @@ model FavoriteRestaurant {
 
 model ChatSession {
   id        String        @id @default(cuid())
-  userId    String        @unique
+  userId    String
+  title     String        @default("New chat")
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages  ChatMessage[]
+  @@index([userId, updatedAt])
 }
 
 model ChatMessage {
