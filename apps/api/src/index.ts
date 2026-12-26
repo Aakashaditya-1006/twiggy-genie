@@ -1479,6 +1479,28 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   return res.status(status).json({ error: status >= 500 ? 'Internal server error' : error.message });
 });
 
+const orderSimulatorIntervalMs = Math.max(5_000, Number(process.env.ORDER_SIMULATOR_INTERVAL_MS ?? 30_000));
+if (process.env.ORDER_SIMULATOR_ENABLED !== 'false') {
+  const orderSimulator = setInterval(() => {
+    void (async () => {
+      const cutoff = new Date(Date.now() - orderSimulatorIntervalMs);
+      const staleOrders = await prisma.order.findMany({
+        where: { status: { in: ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'] }, updatedAt: { lt: cutoff } },
+        select: { id: true, status: true }
+      });
+      for (const order of staleOrders) {
+        const currentIndex = ORDER_FLOW.indexOf(order.status as typeof ORDER_FLOW[number]);
+        if (currentIndex < 0 || currentIndex >= ORDER_FLOW.length - 1) continue;
+        await prisma.order.updateMany({
+          where: { id: order.id, status: order.status, updatedAt: { lt: cutoff } },
+          data: { status: ORDER_FLOW[currentIndex + 1] }
+        });
+      }
+    })().catch(error => console.error('[order-simulator] progression failed', error));
+  }, orderSimulatorIntervalMs);
+  orderSimulator.unref();
+}
+
 const server = app.listen(PORT, () => {
   console.log(`Twiggy Commerce API listening on port ${PORT}`);
 });
