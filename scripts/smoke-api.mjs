@@ -46,6 +46,11 @@ const lowBudgetPreview = await request('/api/orders/preview', {
 });
 assert(lowBudgetPreview.status === 409, 'Preview accepted an order above the saved profile budget');
 
+const etaFiltered = await request('/api/restaurants?city=Bengaluru&maxEtaMinutes=360&limit=50', { headers });
+assert(etaFiltered.status === 200 && etaFiltered.body.restaurants.every(restaurant =>
+  restaurant.estimatedTotalMinutes != null && restaurant.estimatedTotalMinutes <= 360
+), 'Maximum ETA filter returned an over-limit or unestimated restaurant');
+
 const restaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=5', { headers });
 assert(restaurants.status === 200 && Array.isArray(restaurants.body.restaurants), 'Restaurant search failed');
 const outOfCity = await request('/api/restaurants?city=Mumbai&limit=1', { headers });
