@@ -46,6 +46,37 @@ function foodImageFor(value: string) {
   return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
 }
 
+
+function followUpPrompts(content: string) {
+  const value = content.toLowerCase();
+  if (/cart|subtotal|added to your cart|cart is empty/.test(value)) {
+    return [
+      ['Review my cart', 'Please review my current cart and tell me the subtotal. Do not place an order.'],
+      ['Find a side dish', 'Suggest one suitable side dish for my current cart. Do not add it yet.'],
+      ['Prepare checkout', 'Prepare an order preview for my current cart. Do not place the order.']
+    ];
+  }
+  if (/menu|dish|spice|jain|vegetarian|allergen/.test(value)) {
+    return [
+      ['More options', 'Show me more dishes that match my saved food preferences.'],
+      ['Under ₹300', 'Find suitable dishes under ₹300.'],
+      ['Mild options', 'Show dishes with low spice levels.']
+    ];
+  }
+  if (/restaurant|nearby|delivery|cuisine|found|options/.test(value)) {
+    return [
+      ['Show a menu', 'Show me the menu of the best matching restaurant.'],
+      ['Compare choices', 'Compare the best matching restaurants by rating, price and estimated delivery time.'],
+      ['Cheaper options', 'Find lower-priced restaurants that still match my preferences.']
+    ];
+  }
+  return [
+    ['Find restaurants', 'Find restaurants that match my saved food preferences.'],
+    ['Surprise me', 'Recommend something popular that matches my saved food preferences and budget.'],
+    ['Browse cuisines', 'Show me restaurant options across different cuisines.']
+  ];
+}
+
 function parseSseBlock(block: string) {
   const lines = block.split(/\r?\n/);
   const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim() ?? 'message';
@@ -655,6 +686,14 @@ export default function App() {
                 <div className="message-content">
                   <div className="message-label">{message.role === 'assistant' ? 'GENIE' : 'YOU'}</div>
                   <div className="message-bubble">{message.content ? renderMarkdown(message.content) : (busy && index === messages.length - 1 ? <span className="typing"><i /><i /><i /></span> : '')}</div>
+                  {message.role === 'assistant' && index === messages.length - 1 && message.content.trim() && !busy && (
+                    <div className="assistant-followups" aria-label="Suggested next actions">
+                      <span>Next</span>
+                      {followUpPrompts(message.content).map(([label, prompt]) => (
+                        <button type="button" key={label} onClick={() => void sendMessage(prompt)} disabled={busy}>{label}<ArrowUp size={11} /></button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
