@@ -7,6 +7,12 @@ dotenv.config({ path: resolve(process.cwd(), '.env') });
 const prisma = new PrismaClient();
 
 async function main() {
+  const [row] = await prisma.$queryRaw`SELECT to_regclass('public."Cart"')::text AS name`;
+  if (!row?.name) {
+    console.log('Cart table does not exist yet; skipping cart normalization.');
+    return;
+  }
+
   const carts = await prisma.cart.findMany({
     orderBy: [
       { userId: 'asc' },

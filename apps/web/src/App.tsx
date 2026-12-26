@@ -29,6 +29,23 @@ async function api(path: string, token: string, init: RequestInit = {}) {
   return body;
 }
 
+function foodImageFor(value: string) {
+  const text = value.toLowerCase();
+  const image = /south indian|dosa|idli|uttapam|sambar/.test(text)
+    ? 'photo-1589302168068-964664d93dc0'
+    : /north indian|curry|paneer|biryani|thali/.test(text)
+      ? 'photo-1565557623262-b51c2513a641'
+      : /pizza|italian|pasta/.test(text)
+        ? 'photo- pizza'
+        : /burger|sandwich|fries/.test(text)
+          ? 'photo-1568901346375-23c9450c58cd'
+          : /dessert|cake|sweet|ice cream/.test(text)
+            ? 'photo-1563729784474-d77dbb933a9e'
+            : 'photo-1546069901-ba9599a7e63c';
+  const id = image === 'photo- pizza' ? 'photo-1513104890138-7c749659a591' : image;
+  return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
+}
+
 function parseSseBlock(block: string) {
   const lines = block.split(/\r?\n/);
   const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim() ?? 'message';
@@ -73,11 +90,10 @@ function renderMarkdown(markdown: string): ReactNode {
       index += 2;
       const rows: string[][] = [];
       while (index < lines.length && lines[index].includes('|') && lines[index].trim()) rows.push(cells(lines[index++]));
-      blocks.push(createElement('div', { className: 'markdown-table-wrap', key: 'table-' + blocks.length },
-        createElement('table', { className: 'markdown-table' },
-          createElement('thead', null, createElement('tr', null, ...headers.map((cell, i) => createElement('th', { key: i }, ...renderInline(cell, 'th-' + i))))),
-          createElement('tbody', null, ...rows.map((row, ri) => createElement('tr', { key: ri },
-            ...headers.map((_, ci) => createElement('td', { key: ci }, ...renderInline(row[ci] ?? '', 'td-' + ri + '-' + ci)))))))));
+      blocks.push(createElement('div', { className: 'answer-list', key: 'table-' + blocks.length },
+        ...rows.map((row, ri) => createElement('article', { className: 'answer-list-item', key: ri },
+          createElement('strong', null, ...renderInline(row[0] ?? headers[0] ?? '', 'answer-title-' + ri)),
+          createElement('p', null, ...renderInline(row.slice(1).filter(Boolean).join(' · '), 'answer-detail-' + ri))))));
       continue;
     }
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
@@ -677,6 +693,15 @@ export default function App() {
             </div>
           )}
           <div className="composer-wrap">
+            <div className="quick-picks" aria-label="Quick food requests">
+              <span>Try:</span>
+              {[
+                ['Vegetarian', 'Find vegetarian food under ₹500'],
+                ['Jain-friendly', 'Find Jain-friendly restaurants'],
+                ['Spicy', 'Suggest something spicy'],
+                ['Quick delivery', 'Find food with delivery ETA under 30 minutes']
+              ].map(([label, prompt]) => <button type="button" key={label} disabled={busy} onClick={() => void sendMessage(prompt)}>{label}</button>)}
+            </div>
             <form className="composer" onSubmit={e => { e.preventDefault(); void sendMessage(); }}>
               <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} placeholder="Ask Genie what you should eat…" rows={1} disabled={busy} />
               <button type="submit" disabled={busy || !draft.trim()} className="send-button">{busy ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={18} />}</button>
@@ -772,7 +797,7 @@ export default function App() {
                 {menuError && <div className="explorer-error">{menuError}</div>}
                 {menuLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Loading menu…</div> : menuItems.length ? (
                   <div className="menu-grid">{menuItems.map(dish => <article className={`menu-card ${dish.eligibleForProfile ? '' : 'menu-blocked'}`} key={dish.id}>
-                    <div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
+                    <img className="food-card-image" src={foodImageFor(dish.name)} alt={dish.name} loading="lazy" /><div className="menu-card-top"><span className={`diet-tag ${dish.vegType}`}>{dish.vegType === 'veg' ? 'VEG' : dish.vegType === 'egg' ? 'EGG' : 'NON-VEG'}</span><div className="restaurant-card-actions"><span className="menu-rating"><Star size={12} /> {dish.rating}</span><button className={favoriteDishes.some(item => item.dishId === dish.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteDish(dish.id)} disabled={favoriteBusy === dish.id} aria-label="Save dish"><Heart size={14} fill={favoriteDishes.some(item => item.dishId === dish.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{dish.name}</h3><p>{dish.jainFriendly ? 'Jain-friendly · ' : ''}Spice {dish.spiceLevel}/5 · {dish.prepMinutes} min</p>
                     {dish.allergens?.length > 0 && <small>Contains: {dish.allergens.join(', ')}</small>}
                     <div className="menu-card-bottom"><strong>₹{dish.price}</strong>{dish.eligibleForProfile ? <button className="add-dish-button" disabled={addingDish === dish.id} onClick={() => void addDishToCart(dish.id)}>{addingDish === dish.id ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Add</button> : <span className="blocked-label">Not eligible: {dish.profileExclusion}</span>}</div>
@@ -794,7 +819,7 @@ export default function App() {
                 {restaurantError && <div className="explorer-error">{restaurantError}</div>}
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <div className="restaurant-grid">{restaurants.filter(r => `${r.name} ${r.cuisine}`.toLowerCase().includes(restaurantQuery.toLowerCase())).map(restaurant => <article className="restaurant-card" key={restaurant.id}>
-                    <div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
+                    <img className="food-card-image" src={foodImageFor(restaurant.cuisine)} alt={restaurant.cuisine + ' food'} loading="lazy" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <h3>{restaurant.name}</h3><p>{restaurant.cuisine} · Price band {restaurant.priceBand}</p>
                     <div className="restaurant-card-meta"><span>{restaurant.isOpen ? 'Listed open' : 'Listed closed'}</span>{restaurant.distanceKm != null && <span>{restaurant.distanceKm} km away</span>}</div>
                     <button className="restaurant-menu-button" onClick={() => void loadMenu(restaurant)}>View menu <ArrowUp size={13} /></button>

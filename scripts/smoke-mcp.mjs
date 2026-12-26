@@ -27,8 +27,12 @@ try {
   for (const name of required) {
     if (!names.has(name)) throw new Error(`MCP tool missing: ${name}`);
   }
-  for (const name of listing.tools) {
-    if (!name.outputSchema) throw new Error(`MCP tool is missing an output schema: ${name.name}`);
+  for (const tool of listing.tools) {
+    if (!tool.outputSchema) throw new Error(`MCP tool is missing an output schema: ${tool.name}`);
+    const properties = tool.outputSchema.properties ?? {};
+    if (!properties.error || Object.keys(properties).length < 2) {
+      throw new Error(`MCP tool output schema is not meaningfully typed: ${tool.name}`);
+    }
   }
   const searchSchema = listing.tools.find(tool => tool.name === 'search_restaurants')?.inputSchema;
   if (!searchSchema?.properties?.maxEtaMinutes) throw new Error('MCP restaurant search is missing maxEtaMinutes');
