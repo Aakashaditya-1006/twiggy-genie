@@ -1479,7 +1479,10 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   return res.status(status).json({ error: status >= 500 ? 'Internal server error' : error.message });
 });
 
-const orderSimulatorIntervalMs = Math.max(5_000, Number(process.env.ORDER_SIMULATOR_INTERVAL_MS ?? 30_000));
+const configuredSimulatorInterval = Number(process.env.ORDER_SIMULATOR_INTERVAL_MS ?? 30_000);
+const orderSimulatorIntervalMs = Number.isFinite(configuredSimulatorInterval)
+  ? Math.max(5_000, configuredSimulatorInterval)
+  : 30_000;
 if (process.env.ORDER_SIMULATOR_ENABLED !== 'false') {
   const orderSimulator = setInterval(() => {
     void (async () => {
