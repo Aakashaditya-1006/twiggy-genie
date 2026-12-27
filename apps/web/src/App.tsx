@@ -1287,7 +1287,7 @@ export default function App() {
         <aside className={`side-panel ${mobilePanel ? 'mobile-open' : ''}`} aria-label="Order desk">
           <div className="side-head">
             <div><div className="eyebrow">YOUR SESSION</div><h3>Order desk</h3></div>
-            <button className="order-desk-close" type="button" aria-label="Close order desk" title="Close order desk" onClick={() => setMobilePanel(false)}><X size={17} /><span>Close</span></button>
+            <button className="order-desk-close" type="button" aria-label="Close order desk" title="Close order desk" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); setMobilePanel(false); }} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setMobilePanel(false); }}><X size={17} /><span>Close</span></button>
           </div>
           <div className="side-tabs">
             <button className={activeTab === 'cart' ? 'active' : ''} onClick={() => setActiveTab('cart')}><ShoppingBag size={15} /> Cart <span>{cart?.itemCount ?? 0}</span></button>

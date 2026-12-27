@@ -3323,3 +3323,14 @@ button, input, textarea, select { font-family: inherit !important; }
   }
   .workspace > .side-panel.mobile-open { transform: translateX(0) !important; }
 }
+
+
+/* Mobile close button: guarantee an interactive hit target above the panel content. */
+.side-panel .side-head { position: relative !important; z-index: 2 !important; }
+.side-panel .order-desk-close {
+  position: relative !important;
+  z-index: 10 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
