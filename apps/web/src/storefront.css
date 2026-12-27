@@ -2860,3 +2860,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .side-panel .side-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; }
 }
 .order-success { width: min(100%, 800px); margin: 12px auto; padding: 13px 16px; border: 1px solid #b8d4a9; border-radius: 12px; background: #f0f7e9; color: #285b38; font-size: 13px; font-weight: 700; }
+
+
+/* Always-visible Order desk close control.
+   Kept independent of the generic icon-button styles and viewport breakpoints. */
+.side-panel .side-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+.side-panel .side-head > div:first-child { min-width: 0 !important; }
+.side-panel .order-desk-close {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 74px !important;
+  min-height: 38px !important;
+  padding: 0 11px !important;
+  margin: 0 0 0 auto !important;
+  border: 1px solid #d5dfd0 !important;
+  border-radius: 999px !important;
+  background: #f1f5eb !important;
+  color: #244b35 !important;
+  font: 700 12px/1 system-ui, sans-serif !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  cursor: pointer !important;
+  position: relative !important;
+  z-index: 5 !important;
+}
+.side-panel .order-desk-close svg { display: block !important; width: 17px !important; height: 17px !important; flex: 0 0 auto !important; }
+.side-panel .order-desk-close span { display: inline !important; }
+.side-panel .order-desk-close:focus-visible { outline: 3px solid #91ad72 !important; outline-offset: 3px !important; }
+.side-panel .order-desk-close:hover { background: #e4efcf !important; }
