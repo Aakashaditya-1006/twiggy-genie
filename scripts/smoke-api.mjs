@@ -119,6 +119,29 @@ const repeatedCancellation = await request(`/api/orders/${encodeURIComponent(can
   method: 'POST', headers: lowBudgetHeaders
 });
 assert(repeatedCancellation.status === 409, 'A cancelled order accepted a second cancellation');
+
+const raceCartAdd = await request('/api/cart/items', {
+  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({ dishId: 'D0001', quantity: 1 })
+});
+assert(raceCartAdd.status === 201, 'Concurrent order-transition test could not populate a cart');
+const racePreview = await request('/api/orders/preview', {
+  method: 'POST', headers: lowBudgetHeaders, body: JSON.stringify({})
+});
+assert(racePreview.status === 201, 'Concurrent order-transition test could not create a preview');
+const raceOrder = await request('/api/orders', {
+  method: 'POST', headers: lowBudgetHeaders,
+  body: JSON.stringify({ confirmationId: racePreview.body.confirmationId })
+});
+assert(raceOrder.status === 201, 'Concurrent order-transition test could not place an order');
+const [raceAdvance, raceCancel] = await Promise.all([
+  request(`/api/orders/${encodeURIComponent(raceOrder.body.order.id)}/simulate-step`, { method: 'POST', headers: lowBudgetHeaders }),
+  request(`/api/orders/${encodeURIComponent(raceOrder.body.order.id)}/cancel`, { method: 'POST', headers: lowBudgetHeaders })
+]);
+assert([200, 409].includes(raceAdvance.status), `Concurrent order progression returned an unexpected status: ${raceAdvance.status}`);
+assert(raceCancel.status === 200, `Concurrent cancellation failed: ${JSON.stringify(raceCancel.body)}`);
+const raceFinal = await request(`/api/orders/${encodeURIComponent(raceOrder.body.order.id)}`, { headers: lowBudgetHeaders });
+assert(raceFinal.status === 200 && raceFinal.body.order.status === 'CANCELLED',
+  'A concurrent simulator step advanced an order after cancellation committed');
 const outOfCity = await request('/api/restaurants?city=Mumbai&limit=1', { headers });
 assert(outOfCity.status === 200 && outOfCity.body.restaurants.length === 1, 'Cross-city discovery fixture unavailable');
 const outOfCityMenu = await request(`/api/restaurants/${encodeURIComponent(outOfCity.body.restaurants[0].id)}/menu?limit=100`, { headers });
