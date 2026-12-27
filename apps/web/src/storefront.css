@@ -2852,3 +2852,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .saved-address-card{display:block!important}
   .saved-address-actions{justify-content:flex-start!important;margin-top:10px!important}
 }
+
+
+/* Mobile order desk controls and explicit checkout feedback. */
+@media (max-width: 720px) {
+  .side-panel .mobile-close { display: inline-flex !important; visibility: visible !important; opacity: 1 !important; align-items: center !important; justify-content: center !important; width: 40px !important; height: 40px !important; color: #263b2d !important; background: #f2f5ed !important; border: 1px solid #dce5d7 !important; border-radius: 50% !important; cursor: pointer !important; }
+  .side-panel .side-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; }
+}
+.order-success { width: min(100%, 800px); margin: 12px auto; padding: 13px 16px; border: 1px solid #b8d4a9; border-radius: 12px; background: #f0f7e9; color: #285b38; font-size: 13px; font-weight: 700; }
