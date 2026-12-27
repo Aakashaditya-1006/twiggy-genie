@@ -1040,7 +1040,7 @@ app.get('/api/orders/:orderId', authenticate, async (req: AuthRequest, res, next
 
 app.post('/api/orders/:orderId/simulate-step', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const result = await prisma.$transaction(async tx => {
+    const result = await withSerializableRetry(async tx => {
       const order = await tx.order.findFirst({
         where: { id: req.params.orderId, userId: req.userId! },
         include: { restaurant: true }
@@ -1053,9 +1053,21 @@ app.post('/api/orders/:orderId/simulate-step', authenticate, async (req: AuthReq
         throw Object.assign(new Error('Closed restaurant cannot accept the order'), { statusCode: 409 });
       }
       const index = ORDER_FLOW.indexOf(order.status as typeof ORDER_FLOW[number]);
+      if (index < 0 || index >= ORDER_FLOW.length - 1) {
+        throw Object.assign(new Error('Order is already at a terminal state'), { statusCode: 409 });
+      }
       const nextStatus = ORDER_FLOW[index + 1];
-      return tx.order.update({ where: { id: order.id }, data: { status: nextStatus }, include: { restaurant: true, items: true } });
-    }, { isolationLevel: 'Serializable' });
+      const advanced = await tx.order.updateMany({
+        where: { id: order.id, userId: req.userId!, status: order.status },
+        data: { status: nextStatus }
+      });
+      if (advanced.count !== 1) {
+        throw Object.assign(new Error('Order status changed concurrently. Refresh and try again.'), { statusCode: 409 });
+      }
+      return tx.order.findUniqueOrThrow({
+        where: { id: order.id }, include: { restaurant: true, items: true }
+      });
+    });
     return res.json({ order: result });
   } catch (error) { return next(error); }
 });
