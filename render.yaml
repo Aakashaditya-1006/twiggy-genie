@@ -66,3 +66,8 @@ services:
           name: twiggy-api
           type: web
           envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_MCP_BASE_URL
+        fromService:
+          name: twiggy-mcp
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
