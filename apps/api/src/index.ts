@@ -898,16 +898,21 @@ app.post('/api/orders/preview', authenticate, async (req: AuthRequest, res, next
       }
     }
 
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
-    const confirmation = await prisma.orderConfirmation.create({
-      data: {
-        userId: req.userId!,
-        cartId: cart.id,
-        deliveryAddress,
-        cartHash: validation.snapshot.hash,
-        total: validation.snapshot.total,
-        expiresAt: new Date(Date.now() + CONFIRMATION_TTL_MS)
-      }
+    const confirmation = await withSerializableRetry(async tx => {
+      await tx.orderConfirmation.updateMany({
+        where: { userId: req.userId!, consumedAt: null },
+        data: { consumedAt: new Date() }
+      });
+      return tx.orderConfirmation.create({
+        data: {
+          userId: req.userId!,
+          cartId: cart.id,
+          deliveryAddress,
+          cartHash: validation.snapshot.hash,
+          total: validation.snapshot.total,
+          expiresAt: new Date(Date.now() + CONFIRMATION_TTL_MS)
+        }
+      });
     });
     return res.status(201).json({
       confirmationId: confirmation.id,

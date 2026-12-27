@@ -232,10 +232,19 @@ const crossUserMutation = await request(`/api/cart/items/${encodeURIComponent(ca
 });
 assert(crossUserMutation.status === 404, 'A user modified another account cart item');
 
+const supersededPreview = await request('/api/orders/preview', {
+  method: 'POST', headers, body: JSON.stringify({})
+});
+assert(supersededPreview.status === 201, 'Initial order preview failed');
 const preview = await request('/api/orders/preview', {
   method: 'POST', headers, body: JSON.stringify({})
 });
-assert(preview.status === 201 && preview.body.requiresExplicitApproval === true, 'Order preview failed');
+assert(preview.status === 201 && preview.body.requiresExplicitApproval === true, 'Replacement order preview failed');
+const staleConfirmation = await request('/api/orders', {
+  method: 'POST', headers,
+  body: JSON.stringify({ confirmationId: supersededPreview.body.confirmationId })
+});
+assert(staleConfirmation.status === 409, 'A superseded order preview remained usable');
 const placed = await request('/api/orders', {
   method: 'POST', headers,
   body: JSON.stringify({ confirmationId: preview.body.confirmationId })
