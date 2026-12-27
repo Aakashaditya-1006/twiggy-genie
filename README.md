@@ -73,6 +73,19 @@ All commerce routes below require `Authorization: Bearer <JWT>`, except health, 
 | GET | `/api/orders/:orderId` | Track one order |
 | POST | `/api/orders/:orderId/simulate-step` | Advance the simulated order lifecycle |
 | POST | `/api/orders/:orderId/cancel` | Cancel an order while PLACED or ACCEPTED |
+| GET | `/api/addresses` | List saved delivery addresses |
+| POST | `/api/addresses` | Save a delivery address |
+| PATCH | `/api/addresses/:addressId` | Edit a saved address or make it default |
+| DELETE | `/api/addresses/:addressId` | Delete a saved address |
+| GET | `/api/favorites/restaurants` | List saved restaurants |
+| POST/DELETE | `/api/favorites/restaurants/:restaurantId` | Save or remove a restaurant favourite |
+| GET | `/api/favorites/dishes` | List saved dishes |
+| POST/DELETE | `/api/favorites/dishes/:dishId` | Save or remove a dish favourite |
+| GET | `/api/chat/sessions` | List recent conversations |
+| POST | `/api/chat/sessions` | Create a conversation |
+| GET | `/api/chat/sessions/:sessionId` | Restore a conversation |
+| PUT | `/api/chat/sessions/:sessionId/messages` | Save conversation messages |
+| DELETE | `/api/chat/sessions/:sessionId` | Delete a conversation |
 
 ### Order safety
 
@@ -156,7 +169,7 @@ The agent smoke test uses the configured provider when available and exercises t
 
 GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
-Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/51796533278). The dependency audit reported zero vulnerabilities.
+Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52040581959). The dependency audit reported zero vulnerabilities.
 
 ## Evaluation harness — Stage 5
 
