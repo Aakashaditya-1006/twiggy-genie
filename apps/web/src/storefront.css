@@ -2896,3 +2896,55 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .side-panel .order-desk-close span { display: inline !important; }
 .side-panel .order-desk-close:focus-visible { outline: 3px solid #91ad72 !important; outline-offset: 3px !important; }
 .side-panel .order-desk-close:hover { background: #e4efcf !important; }
+
+
+/* Restaurant explorer search: one continuous field, no nested input frame. */
+.explorer-filters > .explorer-search {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 9px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  box-sizing: border-box !important;
+  padding: 0 12px !important;
+  border: 1px solid #d9dfd1 !important;
+  border-radius: 12px !important;
+  background: #fffef9 !important;
+  color: #74806d !important;
+  overflow: hidden !important;
+}
+.explorer-filters > .explorer-search > svg {
+  display: block !important;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+.explorer-filters > .explorer-search > input {
+  display: block !important;
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 40px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: #30382e !important;
+  font: 400 12px/1.4 'Manrope', system-ui, sans-serif !important;
+}
+.explorer-filters > .explorer-search:focus-within {
+  border-color: #9dbb6c !important;
+  box-shadow: 0 0 0 3px #d9ef7838 !important;
+}
+.explorer-filters > .explorer-search > input::placeholder {
+  color: #8a9184 !important;
+  opacity: 1 !important;
+}
