@@ -104,6 +104,21 @@ const lowBudgetPreview = await request('/api/orders/preview', {
 });
 assert(lowBudgetPreview.status === 201,
   `Default profile budget incorrectly blocked checkout: ${JSON.stringify(lowBudgetPreview.body)}`);
+const cancellableOrder = await request('/api/orders', {
+  method: 'POST', headers: lowBudgetHeaders,
+  body: JSON.stringify({ confirmationId: lowBudgetPreview.body.confirmationId })
+});
+assert(cancellableOrder.status === 201 && cancellableOrder.body.order.status === 'PLACED',
+  `Order could not be placed for cancellation coverage: ${JSON.stringify(cancellableOrder.body)}`);
+const cancelledOrder = await request(`/api/orders/${encodeURIComponent(cancellableOrder.body.order.id)}/cancel`, {
+  method: 'POST', headers: lowBudgetHeaders
+});
+assert(cancelledOrder.status === 200 && cancelledOrder.body.order.status === 'CANCELLED',
+  'A newly placed order could not be cancelled');
+const repeatedCancellation = await request(`/api/orders/${encodeURIComponent(cancellableOrder.body.order.id)}/cancel`, {
+  method: 'POST', headers: lowBudgetHeaders
+});
+assert(repeatedCancellation.status === 409, 'A cancelled order accepted a second cancellation');
 const outOfCity = await request('/api/restaurants?city=Mumbai&limit=1', { headers });
 assert(outOfCity.status === 200 && outOfCity.body.restaurants.length === 1, 'Cross-city discovery fixture unavailable');
 const outOfCityMenu = await request(`/api/restaurants/${encodeURIComponent(outOfCity.body.restaurants[0].id)}/menu?limit=100`, { headers });

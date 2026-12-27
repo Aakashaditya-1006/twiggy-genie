@@ -1045,13 +1045,23 @@ app.post('/api/orders/:orderId/simulate-step', authenticate, async (req: AuthReq
 
 app.post('/api/orders/:orderId/cancel', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const order = await prisma.order.findFirst({ where: { id: req.params.orderId, userId: req.userId! } });
-    if (!order) return res.status(404).json({ error: 'Order not found' });
-    if (!['PLACED', 'ACCEPTED'].includes(order.status)) {
-      return res.status(409).json({ error: `Order cannot be cancelled in ${order.status} state` });
+    // Make the cancellable-state check and transition one atomic database operation.
+    // This prevents a concurrent simulator step from advancing an order after the
+    // cancellation route has checked its earlier state.
+    const updated = await prisma.order.updateMany({
+      where: { id: req.params.orderId, userId: req.userId!, status: { in: ['PLACED', 'ACCEPTED'] } },
+      data: { status: 'CANCELLED' }
+    });
+    if (updated.count !== 1) {
+      const current = await prisma.order.findFirst({
+        where: { id: req.params.orderId, userId: req.userId! },
+        select: { status: true }
+      });
+      if (!current) return res.status(404).json({ error: 'Order not found' });
+      return res.status(409).json({ error: `Order cannot be cancelled in ${current.status} state` });
     }
-    const updated = await prisma.order.update({ where: { id: order.id }, data: { status: 'CANCELLED' } });
-    return res.json({ order: updated });
+    const order = await prisma.order.findUnique({ where: { id: req.params.orderId } });
+    return res.json({ order });
   } catch (error) { return next(error); }
 });
 
