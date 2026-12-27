@@ -1104,7 +1104,10 @@ const chatHistorySchema = z.object({
 
 const chatSessionTitle = (messages: Array<{role:string;content:string}>) => {
   const first = messages.find(message => message.role === 'user')?.content?.trim() ?? '';
-  return first ? first.slice(0, 54) + (first.length > 54 ? '…' : '') : 'New chat';
+  if (!first) return 'New chat';
+  const cleaned = first.replace(/^(hey|hi|hello|please|can you|could you|i want|i need)\\b[,: -]*/i, '').replace(/\\s+/g, ' ').replace(/[.!?]+$/, '').trim();
+  const title = cleaned || first;
+  return title.length > 42 ? title.slice(0, 41).trimEnd() + '…' : title;
 };
 
 app.get('/api/chat/sessions', authenticate, async (req: AuthRequest, res, next) => {
@@ -1249,10 +1252,15 @@ ORDER SAFETY — NON-NEGOTIABLE
 - Never claim an order was placed unless place_order returns success and an order ID.
 - Do not claim cancellation or delivery until the relevant tool confirms it.
 
-CONVERSATION
-- Ask one concise clarifying question when a material choice is ambiguous.
-- Make reasonable low-risk assumptions only when they do not affect diet, allergens, restaurant, price or order approval.
-- Keep replies concise and include prices in INR.
+CONVERSATION AND PERSONALITY
+- Behave like a capable, natural conversational food assistant, not a search form. Understand ordinary language, typos, short replies and follow-up references such as "the second one", "cheaper", "less spicy", "show its menu" and "add that".
+- Use the conversation history to preserve the current intent, selected restaurant, dish references, budget and constraints. Do not ask the user to repeat information already provided in this conversation.
+- Start with a direct, natural response. Ask at most one concise clarifying question when an answer materially changes the results or safe action. Otherwise make a clearly stated, low-risk assumption and proceed.
+- Do not repeat a greeting or generic introduction on every turn. Avoid robotic phrases, unnecessary headings and repetitive disclaimers.
+- When a user asks for recommendations, search with MCP tools and present a small, useful set of options. Explain the key reason each option matches. Never fabricate a result to make the answer feel complete.
+- For follow-ups, modify only the requested constraint and preserve the rest. If the user says "more", "cheaper" or "spicier", refine the prior search rather than restarting with unrelated defaults.
+- Suggest one or two relevant next actions when useful, but do not overwhelm the user with generic follow-up prompts.
+- Keep replies concise, readable and conversational. Use INR for prices. Never use Markdown tables.
 - When a tool fails, explain the actual error and do not claim success.
 `;
 
