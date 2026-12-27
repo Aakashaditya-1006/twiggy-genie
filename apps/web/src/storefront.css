@@ -2738,3 +2738,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .live-pill.mcp-health-online span{background:#4f8a32;box-shadow:0 0 0 4px #4f8a3220}
 .live-pill.mcp-health-offline span{background:#bd321e;box-shadow:0 0 0 4px #bd321e20}
 .live-pill.mcp-health-checking span,.live-pill.mcp-health-unconfigured span{background:#b68a22;box-shadow:0 0 0 4px #b68a2220}
+
+
+/* Genie chat repair: explicit card content column and resilient responsive sizing. */
+.chat-main-v2,.chat-main-v2 .chat-scroll,.chat-main-v2 .genie-welcome{min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+.chat-main-v2 .genie-welcome{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:clamp(22px,3vw,34px)!important;padding:clamp(24px,3vw,42px) clamp(4px,1vw,14px)!important}
+.chat-main-v2 .genie-welcome-copy{width:100%!important;max-width:700px!important;margin:0 auto!important}
+.chat-main-v2 .genie-prompt-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:14px!important;width:100%!important;max-width:900px!important;margin:0 auto!important}
+.chat-main-v2 .genie-prompt-grid>button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px!important;width:100%!important;min-width:0!important;min-height:112px!important;padding:18px!important;text-align:left!important;white-space:normal!important;overflow:hidden!important}
+.chat-main-v2 .genie-prompt-grid .genie-prompt-icon{flex:0 0 42px!important;grid-row:auto!important;width:42px!important;height:42px!important}
+.chat-main-v2 .genie-prompt-copy{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:6px!important;min-width:0!important;width:auto!important;overflow:visible!important}
+.chat-main-v2 .genie-prompt-copy strong{display:block!important;width:100%!important;min-width:0!important;font-size:13px!important;line-height:1.35!important;overflow-wrap:normal!important;word-break:normal!important;white-space:normal!important}
+.chat-main-v2 .genie-prompt-copy small{display:block!important;width:100%!important;min-width:0!important;margin:0!important;font-size:11px!important;line-height:1.5!important;overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important}
+.chat-main-v2 .genie-prompt-grid>button>svg{flex:0 0 16px!important;width:16px!important;grid-column:auto!important;grid-row:auto!important;transform:rotate(45deg)!important}
+.chat-main-v2 .message-content,.chat-main-v2 .message-bubble,.chat-main-v2 .genie-structured-results{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+.chat-main-v2 .genie-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(max-width:900px){
+ .chat-column-v2{grid-template-columns:190px minmax(0,1fr)!important;gap:12px!important;padding:12px!important}
+ .chat-main-v2 .genie-prompt-grid{grid-template-columns:1fr!important;max-width:620px!important}
+ .chat-main-v2 .genie-prompt-grid>button{min-height:84px!important;padding:13px 15px!important}
+}
+@media(max-width:760px){
+ .chat-main-v2 .genie-prompt-grid{grid-template-columns:1fr!important;gap:9px!important}
+ .chat-main-v2 .genie-prompt-grid>button{min-height:76px!important;padding:12px!important;gap:11px!important}
+ .chat-main-v2 .genie-prompt-copy strong{font-size:12px!important}
+ .chat-main-v2 .genie-prompt-copy small{font-size:10px!important}
+ .chat-main-v2 .genie-result-grid{grid-template-columns:1fr!important}
+ .chat-main-v2 .genie-welcome{padding:20px 2px!important;gap:20px!important}
+}
+@media(max-width:420px){
+ .chat-main-v2 .genie-prompt-grid>button{min-height:70px!important}
+ .chat-main-v2 .genie-prompt-copy small{font-size:9px!important}
+}

@@ -112,6 +112,18 @@ function followUpPrompts(content: string) {
   ];
 }
 
+function chatTitleFromMessages(messages: ChatMessage[]) {
+  const first = messages.find(message => message.role === 'user')?.content?.trim() ?? '';
+  if (!first) return 'New chat';
+  const cleaned = first
+    .replace(/^(hey|hi|hello|please|can you|could you|i want|i need)\b[,: -]*/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[.!?]+$/, '')
+    .trim();
+  const title = cleaned || first;
+  return title.length > 42 ? title.slice(0, 41).trimEnd() + '…' : title;
+}
+
 function parseSseBlock(block: string) {
   const lines = block.split(/\r?\n/);
   const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim() ?? 'message';
@@ -299,37 +311,45 @@ export default function App() {
   }, [token, trackedOrder?.id, trackedOrder?.status]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const requestEpoch = authEpochRef.current;
-    const [p, c, o, f, d, sessionResult] = await Promise.all([
-      api('/api/profile', auth),
-      api('/api/cart', auth),
-      api('/api/orders', auth),
-      api('/api/favorites/restaurants', auth),
-      api('/api/favorites/dishes', auth),
-      api('/api/chat/sessions', auth)
-    ]);
-    if (requestEpoch !== authEpochRef.current) return;
-    setProfile(p.profile);
-    setProfileDraft(p.profile);
-    setCart(c.cart);
-    setOrders(o.orders);
-    setFavoriteRestaurants(f.favorites ?? []);
-    setFavoriteDishes(d.favorites ?? []);
-    const sessions: ChatSession[] = sessionResult.sessions ?? [];
-    setChatSessions(sessions);
-    if (sessions.length) {
-      const current = sessions[0];
-      setActiveSessionId(current.id);
-      const selected = await api('/api/chat/sessions/' + current.id, auth);
+    setSessionsLoading(true);
+    try {
+      const requestEpoch = authEpochRef.current;
+      const [p, c, o, f, d, sessionResult] = await Promise.all([
+        api('/api/profile', auth),
+        api('/api/cart', auth),
+        api('/api/orders', auth),
+        api('/api/favorites/restaurants', auth),
+        api('/api/favorites/dishes', auth),
+        api('/api/chat/sessions', auth)
+      ]);
       if (requestEpoch !== authEpochRef.current) return;
-      const history = (selected.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
-      messagesRef.current = history; setMessages(history);
-    } else {
-      const created = await api('/api/chat/sessions', auth, { method: 'POST', body: JSON.stringify({}) });
-      if (requestEpoch !== authEpochRef.current) return;
-      const session = created.session as ChatSession;
-      setChatSessions([session]); setActiveSessionId(session.id);
-      messagesRef.current = []; setMessages([]);
+      setProfile(p.profile);
+      setProfileDraft(p.profile);
+      setCart(c.cart);
+      setOrders(o.orders);
+      setFavoriteRestaurants(f.favorites ?? []);
+      setFavoriteDishes(d.favorites ?? []);
+      const sessions: ChatSession[] = sessionResult.sessions ?? [];
+      setChatSessions(sessions);
+      if (sessions.length) {
+        const current = sessions[0];
+        setActiveSessionId(current.id);
+        const selected = await api('/api/chat/sessions/' + current.id, auth);
+        if (requestEpoch !== authEpochRef.current) return;
+        const history = (selected.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
+        messagesRef.current = history;
+        setMessages(history);
+      } else {
+        const created = await api('/api/chat/sessions', auth, { method: 'POST', body: JSON.stringify({}) });
+        if (requestEpoch !== authEpochRef.current) return;
+        const session = created.session as ChatSession;
+        setChatSessions([session]);
+        setActiveSessionId(session.id);
+        messagesRef.current = [];
+        setMessages([]);
+      }
+    } finally {
+      setSessionsLoading(false);
     }
   }, []);
 
@@ -777,7 +797,7 @@ export default function App() {
     const latestMessage = history.at(-1)?.content ?? '';
     setChatSessions(current => current.map(session => session.id === sessionId ? {
       ...session,
-      title: firstUserMessage.slice(0, 54) || 'New chat',
+      title: chatTitleFromMessages(history),
       preview: latestMessage.slice(0, 120),
       updatedAt: new Date().toISOString()
     } : session).sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
@@ -785,8 +805,20 @@ export default function App() {
 
   async function sendMessage(text = draft, retry = false) {
     const value = text.trim();
-    if (!value || !token || busy) return;
+    if (!value || !token || busy || sessionsLoading || sessionActionBusy) return;
     const requestEpoch = authEpochRef.current;
+    let conversationId = activeSessionId;
+    if (!conversationId) {
+      try {
+        const created = await api('/api/chat/sessions', token, { method: 'POST', body: JSON.stringify({}) });
+        conversationId = String(created.session.id);
+        setActiveSessionId(conversationId);
+        setChatSessions(current => [created.session as ChatSession, ...current.filter(item => item.id !== conversationId)]);
+      } catch (error) {
+        setChatError(error instanceof Error ? error.message : 'Could not start a conversation');
+        return;
+      }
+    }
     setDraft('');
     setChatError('');
     const baseMessages = retry && messagesRef.current.at(-1)?.role === 'assistant' && !messagesRef.current.at(-1)?.content ? messagesRef.current.slice(0, -1) : messagesRef.current;
@@ -906,10 +938,10 @@ export default function App() {
         const parsed = parseSseBlock(buffer);
         if (parsed) await handleEvent(parsed.event, parsed.data);
       }
-      if (requestEpoch === authEpochRef.current && activeSessionId) {
-        await api('/api/chat/sessions/' + activeSessionId + '/messages', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
+      if (requestEpoch === authEpochRef.current && conversationId) {
+        await api('/api/chat/sessions/' + conversationId + '/messages', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
         if (requestEpoch !== authEpochRef.current) return;
-        syncSessionSummary(activeSessionId, messagesRef.current);
+        syncSessionSummary(conversationId, messagesRef.current);
       }
     } catch (error) {
       if (requestEpoch !== authEpochRef.current) return;
@@ -925,13 +957,13 @@ export default function App() {
       messagesRef.current = failedHistory;
       setMessages(failedHistory);
       let persistenceError = '';
-      if (activeSessionId) {
+      if (conversationId) {
         try {
-          await api('/api/chat/sessions/' + activeSessionId + '/messages', token, {
+          await api('/api/chat/sessions/' + conversationId + '/messages', token, {
             method: 'PUT',
             body: JSON.stringify({ messages: failedHistory })
           });
-          syncSessionSummary(activeSessionId, failedHistory);
+          syncSessionSummary(conversationId, failedHistory);
         } catch (saveError) {
           persistenceError = ' · Conversation could not be saved: ' + (saveError instanceof Error ? saveError.message : 'unknown error');
         }
@@ -1070,16 +1102,16 @@ export default function App() {
                 </div>
                 <div className="genie-prompt-grid">
                   <button type="button" onClick={() => void sendMessage("Find vegetarian restaurants in Bengaluru under ₹500 with delivery under 30 minutes.")}>
-                    <span className="genie-prompt-icon"><Utensils size={18}/></span><strong>Find my next meal</strong><small>Vegetarian, budget and delivery preferences</small><ArrowUp size={15}/>
+                    <span className="genie-prompt-icon"><Utensils size={18}/></span><span className="genie-prompt-copy"><strong>Find my next meal</strong><small>Vegetarian, budget and delivery preferences</small></span><ArrowUp size={15}/>
                   </button>
                   <button type="button" onClick={() => void sendMessage("Compare the best-rated restaurants near me by price, cuisine and delivery time.")}>
-                    <span className="genie-prompt-icon"><SlidersHorizontal size={18}/></span><strong>Compare restaurants</strong><small>Ratings, price, distance and ETA</small><ArrowUp size={15}/>
+                    <span className="genie-prompt-icon"><SlidersHorizontal size={18}/></span><span className="genie-prompt-copy"><strong>Compare restaurants</strong><small>Ratings, price, distance and ETA</small></span><ArrowUp size={15}/>
                   </button>
                   <button type="button" onClick={() => void sendMessage("Show me popular South Indian dishes that fit my saved preferences.")}>
-                    <span className="genie-prompt-icon"><Heart size={18}/></span><strong>Explore something new</strong><small>Discover dishes matched to your taste</small><ArrowUp size={15}/>
+                    <span className="genie-prompt-icon"><Heart size={18}/></span><span className="genie-prompt-copy"><strong>Explore something new</strong><small>Discover dishes matched to your taste</small></span><ArrowUp size={15}/>
                   </button>
                   <button type="button" onClick={() => sendMessage("Review my current cart and prepare an order preview. Do not place an order.")}>
-                    <span className="genie-prompt-icon"><ShoppingBag size={18}/></span><strong>Continue my order</strong><small>Review cart and prepare checkout safely</small><ArrowUp size={15}/>
+                    <span className="genie-prompt-icon"><ShoppingBag size={18}/></span><span className="genie-prompt-copy"><strong>Continue my order</strong><small>Review cart and prepare checkout safely</small></span><ArrowUp size={15}/>
                   </button>
                 </div>
               </section>
