@@ -150,7 +150,7 @@ app.get('/api/mcp/health', async (_req, res) => {
   const base = (process.env.MCP_SERVER_BASE_URL ?? '').replace(/\/$/, '');
   if (!base) return res.status(503).json({ ok: false, error: 'MCP_SERVER_BASE_URL is not configured' });
   try {
-    const response = await fetch(\`${base}/health\`, { signal: AbortSignal.timeout(12000), cache: 'no-store' });
+    const response = await fetch(`${base}/health`, { signal: AbortSignal.timeout(12000), cache: 'no-store' });
     const body = await response.json().catch(() => ({})) as { ok?: boolean };
     if (!response.ok || body.ok !== true) return res.status(503).json({ ok: false });
     return res.json({ ok: true });
