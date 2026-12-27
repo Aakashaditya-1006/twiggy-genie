@@ -171,7 +171,7 @@ The agent smoke test uses the configured provider when available and exercises t
 
 GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle, high-value approval, and account isolation for chat sessions, orders, favourites and saved addresses. They also verify that cross-account mutations cannot change the owner's data. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
-Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52051007581). The dependency audit reported zero vulnerabilities.
+Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52051162213). The dependency audit reported zero vulnerabilities.
 
 ## Evaluation harness — Stage 5
 
