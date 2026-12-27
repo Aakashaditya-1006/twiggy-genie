@@ -227,6 +227,6 @@ Import the repository into Vercel with the repository root as the project root. 
 
 ### Implemented safeguards and remaining evaluation
 
-Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; default-budget recommendation preference and explicit request-budget caps; opening-hours checks; server-verified high-value approval; single-use order confirmations; automatic simulated order progression; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
+Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; default-budget recommendation preference and explicit request-budget caps; strict opening-hours parsing for all challenge dataset formats (unknown schedules fail closed); server-verified high-value approval; single-use order confirmations; atomic preview replacement; concurrency-safe order progression and cancellation; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
 
-The evaluation harness supports checkpointing and resuming. A prior Groq run stopped before executing any intent because the provider's daily token quota was exhausted. That run is an infrastructure failure, not a task-success result. Do not report a task-success percentage until a fresh run completes.
+The evaluation harness supports checkpointing and resuming. The final 40-intent evaluation is intentionally pending until implementation, CI and deployment checks are complete. Do not publish task-success, safety, latency or cost claims until the final report has been generated and reviewed.
