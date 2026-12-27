@@ -64,15 +64,13 @@ For an order total above ₹2,000, the flow requires two distinct approvals:
 6. The API rejects direct placement without the recorded approval and still checks confirmation expiry, single use, user ownership and the cart snapshot.
 
 Clients that cannot complete the required MCP input flow fail closed. The model prompt is not the approval control; the API's signed approval record is.
-## 5. Evaluation status and observed infrastructure failure
+## 5. Evaluation status and limitations
 
-A historical five-intent evaluation attempt on 25 December 2026 was interrupted by the configured Groq model's daily token quota before any intent completed. The report recorded five selected intents, zero completed intents, one infrastructure failure, four skipped intents and zero tool calls. The provider returned HTTP 429 with the `provider_daily_quota` classification.
+The repository includes a 40-intent end-to-end evaluation harness, but the complete 40-intent suite was not finished before submission. A partial run showed mixed task outcomes and long response times (individual early requests took approximately 19–152 seconds). Because the run did not complete the full intent set, those observations are diagnostic only and must not be presented as a final task-success rate or safety score.
 
-**Interpretation:** that attempt measures provider availability, not agent task performance. It must not be reported as a task-success or safety score. Other partial evaluation results are also not a substitute for the final full-suite result.
+The configured inference provider is Groq with `openai/gpt-oss-120b` by default. Provider quota/rate limits and model latency can affect whether an intent completes. The evaluator records infrastructure failures separately from completed task checks and stops after a daily quota exhaustion rather than repeatedly sending requests.
 
-The final 40-intent evaluation is deliberately reserved until the implementation, CI and deployment checks are complete. Run it once the provider quota and deployed services are available. Record the report path, task success rate, execution coverage, infrastructure failures, constraint violations, latency and cost. If provider quota is exhausted, classify the affected intents as infrastructure failures and do not claim a full-suite score.
-
-See `evals/README.md` for the supported run and resume commands. Do not run the intent evaluation as part of routine CI.
+For a post-submission evaluation, use the commands in `evals/README.md`. Record the exact report file, completed intent count, execution coverage, task success rate, constraint violations, latency and cost. Do not describe a partial or quota-limited run as a full-suite result.
 
 ## 6. Regression coverage completed in CI
 
