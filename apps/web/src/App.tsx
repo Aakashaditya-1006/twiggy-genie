@@ -393,13 +393,41 @@ export default function App() {
     sessionStorage.removeItem('twiggy_token');
     setToken('');
     setProfile(null);
+    setProfileDraft(null);
     setMessages([]);
     messagesRef.current = [];
+    setChatSessions([]);
+    setActiveSessionId('');
+    setSessionsLoading(false);
+    setSessionActionBusy(false);
+    setDraft('');
     setToolHistory([]);
     toolHistoryRef.current = [];
     setToolEvents([]);
     setCart(null);
     setOrders([]);
+    setFavoriteRestaurants([]);
+    setFavoriteDishes([]);
+    setFavoriteBusy(null);
+    setReorderBusy(null);
+    setTrackedOrder(null);
+    setTrackingError('');
+    setSavedAddresses([]);
+    setEditingAddressId(null);
+    setAddressError('');
+    setProfileError('');
+    setChatError('');
+    setAuthError('');
+    setRestaurants([]);
+    setRestaurantOffset(0);
+    setRestaurantTotal(0);
+    setRestaurantError('');
+    setSelectedRestaurant(null);
+    setMenuItems([]);
+    setMenuError('');
+    setProfileOpen(false);
+    setExplorerOpen(false);
+    setActiveView('genie');
   }
 
   function useCurrentLocation() {
