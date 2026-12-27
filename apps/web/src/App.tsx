@@ -311,7 +311,9 @@ export default function App() {
   }, [token, trackedOrder?.id, trackedOrder?.status]);
 
   const refreshData = useCallback(async (auth: string) => {
-    const requestEpoch = authEpochRef.current;
+    setSessionsLoading(true);
+    try {
+      const requestEpoch = authEpochRef.current;
     const [p, c, o, f, d, sessionResult] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
