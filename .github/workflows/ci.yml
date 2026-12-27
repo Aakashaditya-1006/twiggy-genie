@@ -38,6 +38,7 @@ jobs:
       - run: node --check scripts/smoke-agent.mjs
       - run: npm run db:generate
       - run: npm run build
+      - run: npm run test:opening-hours
       - run: npm run db:push
       - run: npm run db:seed
       - run: node apps/api/dist/src/index.js > /tmp/twiggy-api.log 2>&1 &

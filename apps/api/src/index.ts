@@ -10,6 +10,7 @@ import { isIP } from 'node:net';
 import { z } from 'zod';
 import { Prisma, PrismaClient, Diet } from '@prisma/client';
 import OpenAI from 'openai';
+import { isWithinOpeningHours } from './opening-hours.js';
 import { Client as McpClient } from '@modelcontextprotocol/client';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
@@ -477,36 +478,7 @@ function normalizeCity(value: string) {
   return aliases[key] ?? value.trim();
 }
 
-function parseClockTime(value: string) {
-  const match = value.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
-  if (!match) return null;
-  let hours = Number(match[1]);
-  const minutes = Number(match[2] ?? 0);
-  const meridiem = match[3]?.toLowerCase();
-  if (minutes > 59 || hours > (meridiem ? 12 : 23) || hours < (meridiem ? 1 : 0)) return null;
-  if (meridiem) {
-    hours %= 12;
-    if (meridiem === 'pm') hours += 12;
-  }
-  return hours * 60 + minutes;
-}
 
-function isWithinOpeningHours(openHours: string, now = new Date(process.env.TWIGGY_TEST_NOW ?? Date.now())) {
-  const text = openHours.trim().toLowerCase();
-  if (/24\s*(?:hours|hrs)|24x7|always open/.test(text)) return true;
-  const windows = [...text.matchAll(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/gi)]
-    .map(match => ({ start: parseClockTime(match[1]), end: parseClockTime(match[2]) }))
-    .filter((window): window is { start: number; end: number } => window.start !== null && window.end !== null && window.start !== window.end);
-  if (!windows.length) return true;
-  const localTime = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-  }).format(now);
-  const [hours, minutes] = localTime.split(':').map(Number);
-  const current = hours * 60 + minutes;
-  return windows.some(window => window.start < window.end
-    ? current >= window.start && current < window.end
-    : current >= window.start || current < window.end);
-}
 
 function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
   const rad = (v: number) => v * Math.PI / 180;
