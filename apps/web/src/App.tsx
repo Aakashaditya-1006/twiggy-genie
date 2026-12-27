@@ -246,6 +246,8 @@ export default function App() {
   const [trackingBusy, setTrackingBusy] = useState(false);
   const [trackingError, setTrackingError] = useState('');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [editAddressDraft, setEditAddressDraft] = useState({ label: '', recipient: '', phone: '', addressLine: '', city: 'Bengaluru' });
   const [addressDraft, setAddressDraft] = useState({ label: 'Home', recipient: '', phone: '', addressLine: '', city: 'Bengaluru', isDefault: false });
   const [addressBusy, setAddressBusy] = useState(false);
   const [addressError, setAddressError] = useState('');
@@ -502,6 +504,37 @@ export default function App() {
       setAddressDraft({ label: 'Home', recipient: '', phone: '', addressLine: '', city: profile?.city ?? 'Bengaluru', isDefault: false });
     } catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not save address'); }
     finally { setAddressBusy(false); }
+  }
+
+  function beginEditSavedAddress(address: any) {
+    setEditingAddressId(address.id);
+    setEditAddressDraft({
+      label: address.label ?? '',
+      recipient: address.recipient ?? '',
+      phone: address.phone ?? '',
+      addressLine: address.addressLine ?? '',
+      city: address.city ?? profile?.city ?? 'Bengaluru'
+    });
+    setAddressError('');
+  }
+
+  async function saveEditedAddress() {
+    if (!token || !editingAddressId) return;
+    setAddressBusy(true); setAddressError('');
+    try {
+      await api(`/api/addresses/${encodeURIComponent(editingAddressId)}`, token, {
+        method: 'PATCH', body: JSON.stringify(editAddressDraft)
+      });
+      const [list, p] = await Promise.all([api('/api/addresses', token), api('/api/profile', token)]);
+      setSavedAddresses(list.addresses ?? []);
+      setProfile(p.profile);
+      setProfileDraft(p.profile);
+      setEditingAddressId(null);
+    } catch (error) {
+      setAddressError(error instanceof Error ? error.message : 'Could not update saved address');
+    } finally {
+      setAddressBusy(false);
+    }
   }
 
   async function makeAddressDefault(id: string) {
@@ -1237,7 +1270,29 @@ export default function App() {
             <label>Delivery address <input value={profileDraft.address ?? ''} onChange={e => setProfileDraft({ ...profileDraft, address: e.target.value })} placeholder="House, street, area, city" /></label>
             <div className="address-book-section">
               <div className="address-book-heading"><strong>Saved delivery addresses</strong><span>{savedAddresses.length} saved</span></div>
-              {savedAddresses.length ? <div className="saved-address-list">{savedAddresses.map(address => <div className="saved-address-card" key={address.id}><div><strong>{address.label}</strong>{address.isDefault && <span className="default-address-tag">DEFAULT</span>}<p>{address.addressLine}</p><small>{address.city}{address.recipient ? ` · ${address.recipient}` : ''}{address.phone ? ` · ${address.phone}` : ''}</small></div><div className="saved-address-actions">{!address.isDefault && <button disabled={addressBusy} onClick={() => void makeAddressDefault(address.id)}>Make default</button>}<button className="address-delete" disabled={addressBusy} onClick={() => void deleteSavedAddress(address.id)} aria-label="Delete address"><X size={13}/></button></div></div>)}</div> : <p className="address-empty">No saved addresses yet. Add one below.</p>}
+              {savedAddresses.length ? <div className="saved-address-list">{savedAddresses.map(address => <div className="saved-address-card" key={address.id}>
+                <div className="saved-address-content">
+                  <strong>{address.label}</strong>{address.isDefault && <span className="default-address-tag">DEFAULT</span>}
+                  <p>{address.addressLine}</p>
+                  <small>{address.city}{address.recipient ? ` · ${address.recipient}` : ''}{address.phone ? ` · ${address.phone}` : ''}</small>
+                  {editingAddressId === address.id && <div className="address-edit-grid address-add-grid">
+                    <label>Label<input value={editAddressDraft.label} onChange={e => setEditAddressDraft({...editAddressDraft,label:e.target.value})} /></label>
+                    <label>Recipient<input value={editAddressDraft.recipient} onChange={e => setEditAddressDraft({...editAddressDraft,recipient:e.target.value})} placeholder="Name (optional)" /></label>
+                    <label>Phone<input value={editAddressDraft.phone} onChange={e => setEditAddressDraft({...editAddressDraft,phone:e.target.value})} placeholder="Phone (optional)" /></label>
+                    <label>City<select value={editAddressDraft.city} onChange={e => setEditAddressDraft({...editAddressDraft,city:e.target.value})}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>
+                    <label className="address-line-field">Full address<textarea rows={2} value={editAddressDraft.addressLine} onChange={e => setEditAddressDraft({...editAddressDraft,addressLine:e.target.value})} /></label>
+                    <div className="address-edit-actions">
+                      <button type="button" className="outline-button" disabled={addressBusy} onClick={() => setEditingAddressId(null)}>Cancel</button>
+                      <button type="button" className="primary-button" disabled={addressBusy || !editAddressDraft.label.trim() || editAddressDraft.addressLine.trim().length < 5} onClick={() => void saveEditedAddress()}>{addressBusy ? 'Saving…' : 'Save changes'}</button>
+                    </div>
+                  </div>}
+                </div>
+                <div className="saved-address-actions">
+                  <button disabled={addressBusy} onClick={() => editingAddressId === address.id ? setEditingAddressId(null) : beginEditSavedAddress(address)}>{editingAddressId === address.id ? 'Close edit' : 'Edit'}</button>
+                  {!address.isDefault && <button disabled={addressBusy} onClick={() => void makeAddressDefault(address.id)}>Make default</button>}
+                  <button className="address-delete" disabled={addressBusy} onClick={() => void deleteSavedAddress(address.id)} aria-label="Delete address"><X size={13}/></button>
+                </div>
+              </div>)}</div> : <p className="address-empty">No saved addresses yet. Add one below.</p>}
               <div className="address-add-grid">
                 <label>Label<input value={addressDraft.label} onChange={e => setAddressDraft({...addressDraft,label:e.target.value})} placeholder="Home / Work" /></label>
                 <label>Recipient<input value={addressDraft.recipient} onChange={e => setAddressDraft({...addressDraft,recipient:e.target.value})} placeholder="Name (optional)" /></label>
