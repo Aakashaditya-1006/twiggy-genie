@@ -240,8 +240,53 @@ const favoriteRemoved = await request('/api/favorites/restaurants/R001', { metho
 assert(favoriteRemoved.status === 200, 'Restaurant favourite could not be removed');
 const savedAddress = await request('/api/addresses', { method: 'POST', headers, body: JSON.stringify({ label: 'Home', addressLine: '12 Test Street, Bengaluru 560001', city: 'Bengaluru', isDefault: true }) });
 assert(savedAddress.status === 201 && savedAddress.body.address.isDefault, 'Default delivery address could not be saved');
+const addressUpdated = await request(`/api/addresses/${encodeURIComponent(savedAddress.body.address.id)}`, {
+  method: 'PATCH', headers, body: JSON.stringify({ addressLine: '18 Updated Test Street, Bengaluru 560001' })
+});
+assert(addressUpdated.status === 200, 'Default delivery address could not be updated');
+const profileAfterAddressEdit = await request('/api/profile', { headers });
+assert(profileAfterAddressEdit.status === 200 && profileAfterAddressEdit.body.profile.address === '18 Updated Test Street, Bengaluru 560001',
+  'Editing the default address did not synchronize the profile address');
+
+const secondAddress = await request('/api/addresses', {
+  method: 'POST', headers,
+  body: JSON.stringify({ label: 'Office', addressLine: '25 Office Road, Chennai 600001', city: 'Chennai', isDefault: true })
+});
+assert(secondAddress.status === 201 && secondAddress.body.address.isDefault, 'A new default address could not be selected');
+const profileAfterDefaultSwitch = await request('/api/profile', { headers });
+assert(profileAfterDefaultSwitch.status === 200 && profileAfterDefaultSwitch.body.profile.city === 'Chennai' &&
+  profileAfterDefaultSwitch.body.profile.address === '25 Office Road, Chennai 600001' &&
+  profileAfterDefaultSwitch.body.profile.lat === null && profileAfterDefaultSwitch.body.profile.lng === null,
+  'Switching the default address did not synchronize city and clear stale coordinates');
+
+const homeRestored = await request(`/api/addresses/${encodeURIComponent(savedAddress.body.address.id)}`, {
+  method: 'PATCH', headers, body: JSON.stringify({ isDefault: true })
+});
+assert(homeRestored.status === 200 && homeRestored.body.address.isDefault, 'Could not switch the default address back to Home');
+const profileAfterHomeSwitch = await request('/api/profile', { headers });
+assert(profileAfterHomeSwitch.status === 200 && profileAfterHomeSwitch.body.profile.city === 'Bengaluru' &&
+  profileAfterHomeSwitch.body.profile.lat === null && profileAfterHomeSwitch.body.profile.lng === null,
+  'Switching back to the Bengaluru address retained stale coordinates');
+
+const deletedDefaultAddress = await request(`/api/addresses/${encodeURIComponent(savedAddress.body.address.id)}`, {
+  method: 'DELETE', headers
+});
+assert(deletedDefaultAddress.status === 200, 'Deleting the default address failed');
+const profileAfterDefaultDelete = await request('/api/profile', { headers });
+assert(profileAfterDefaultDelete.status === 200 && profileAfterDefaultDelete.body.profile.city === 'Chennai' &&
+  profileAfterDefaultDelete.body.profile.address === '25 Office Road, Chennai 600001' &&
+  profileAfterDefaultDelete.body.profile.lat === null && profileAfterDefaultDelete.body.profile.lng === null,
+  'Deleting the default address did not synchronize the replacement address');
+
+const deletedLastAddress = await request(`/api/addresses/${encodeURIComponent(secondAddress.body.address.id)}`, {
+  method: 'DELETE', headers
+});
+assert(deletedLastAddress.status === 200, 'Deleting the last saved address failed');
+const profileAfterLastAddressDelete = await request('/api/profile', { headers });
+assert(profileAfterLastAddressDelete.status === 200 && profileAfterLastAddressDelete.body.profile.address === null,
+  'Deleting the last default address did not clear the profile address');
 const addressList = await request('/api/addresses', { headers });
-assert(addressList.status === 200 && addressList.body.addresses.length === 1, 'Saved address listing failed');
+assert(addressList.status === 200 && addressList.body.addresses.length === 0, 'Deleted saved addresses remained in the account');
 const chatSaved = await request('/api/chat/history', { method: 'PUT', headers, body: JSON.stringify({ messages: [{ role: 'user', content: 'Find vegetarian food' }, { role: 'assistant', content: 'I will check eligible menus.' }] }) });
 assert(chatSaved.status === 200 && chatSaved.body.count === 2, 'Chat history save failed');
 const chatHistory = await request('/api/chat/history', { headers });

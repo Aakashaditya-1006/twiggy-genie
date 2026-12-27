@@ -349,7 +349,17 @@ app.post('/api/addresses', authenticate, async (req: AuthRequest, res, next) => 
       const makeDefault = parsed.data.isDefault || count === 0;
       if (makeDefault) await tx.savedAddress.updateMany({ where: { userId }, data: { isDefault: false } });
       const address = await tx.savedAddress.create({ data: { ...parsed.data, isDefault: makeDefault, userId } });
-      if (makeDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine } });
+      if (makeDefault) {
+        const profile = await tx.profile.findUniqueOrThrow({ where: { userId } });
+        await tx.profile.update({
+          where: { userId },
+          data: {
+            address: address.addressLine,
+            city: address.city,
+            ...(normalizeCity(profile.city) !== normalizeCity(address.city) ? { lat: null, lng: null } : {})
+          }
+        });
+      }
       return address;
     });
     return res.status(201).json({ address: result });
@@ -368,7 +378,17 @@ app.patch('/api/addresses/:addressId', authenticate, async (req: AuthRequest, re
       const patchData = { ...parsed.data };
       if (patchData.isDefault === false) delete patchData.isDefault;
       const address = await tx.savedAddress.update({ where: { id: existing.id }, data: patchData });
-      if (address.isDefault) await tx.profile.update({ where: { userId }, data: { address: address.addressLine, city: address.city } });
+      if (address.isDefault) {
+        const profile = await tx.profile.findUniqueOrThrow({ where: { userId } });
+        await tx.profile.update({
+          where: { userId },
+          data: {
+            address: address.addressLine,
+            city: address.city,
+            ...(normalizeCity(profile.city) !== normalizeCity(address.city) ? { lat: null, lng: null } : {})
+          }
+        });
+      }
       return address;
     });
     return res.json({ address: result });
@@ -386,7 +406,15 @@ app.delete('/api/addresses/:addressId', authenticate, async (req: AuthRequest, r
         const replacement = await tx.savedAddress.findFirst({ where: { userId }, orderBy: { updatedAt: 'desc' } });
         if (replacement) {
           await tx.savedAddress.update({ where: { id: replacement.id }, data: { isDefault: true } });
-          await tx.profile.update({ where: { userId }, data: { address: replacement.addressLine } });
+          const profile = await tx.profile.findUniqueOrThrow({ where: { userId } });
+          await tx.profile.update({
+            where: { userId },
+            data: {
+              address: replacement.addressLine,
+              city: replacement.city,
+              ...(normalizeCity(profile.city) !== normalizeCity(replacement.city) ? { lat: null, lng: null } : {})
+            }
+          });
         } else {
           await tx.profile.update({ where: { userId }, data: { address: null } });
         }
