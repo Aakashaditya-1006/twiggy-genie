@@ -241,6 +241,16 @@ assert(order.status === 'DELIVERED', 'Order lifecycle did not reach DELIVERED');
 
 const reordered = await request(`/api/orders/${order.id}/reorder`, { method: 'POST', headers });
 assert(reordered.status === 200 && reordered.body.cart.itemCount > 0, `Safe reorder failed: ${JSON.stringify(reordered.body)}`);
+const movedProfile = await request('/api/profile', {
+  method: 'PATCH', headers, body: JSON.stringify({ city: 'Mumbai' })
+});
+assert(movedProfile.status === 200, 'Could not change profile city for reorder guard coverage');
+const crossCityReorder = await request(`/api/orders/${order.id}/reorder`, { method: 'POST', headers });
+assert(crossCityReorder.status === 409, 'Reorder accepted a restaurant outside the current profile city');
+const restoredProfile = await request('/api/profile', {
+  method: 'PATCH', headers, body: JSON.stringify({ city: 'Bengaluru' })
+});
+assert(restoredProfile.status === 200, 'Could not restore profile city after reorder guard coverage');
 const favoriteAdded = await request('/api/favorites/restaurants/R001', { method: 'POST', headers });
 assert(favoriteAdded.status === 201, 'Restaurant favourite could not be saved');
 const favorites = await request('/api/favorites/restaurants', { headers });
