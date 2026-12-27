@@ -1431,7 +1431,7 @@ export default function App() {
                   <button className="address-delete" disabled={addressBusy} onClick={() => void deleteSavedAddress(address.id)} aria-label="Delete address"><X size={13}/></button>
                 </div>
               </div>)}</div> : <p className="address-empty">No saved addresses yet. Add one below.</p>}
-              <div className="address-add-grid">
+              {addressFormOpen && <div className="address-add-form"><div className="address-add-grid">
                 <label>Label<input value={addressDraft.label} onChange={e => setAddressDraft({...addressDraft,label:e.target.value})} placeholder="Home / Work" /></label>
                 <label>Recipient<input value={addressDraft.recipient} onChange={e => setAddressDraft({...addressDraft,recipient:e.target.value})} placeholder="Name (optional)" /></label>
                 <label>Phone<input value={addressDraft.phone} onChange={e => setAddressDraft({...addressDraft,phone:e.target.value})} placeholder="Phone (optional)" /></label>
@@ -1440,7 +1440,7 @@ export default function App() {
                 <label className="address-default-check"><input type="checkbox" checked={addressDraft.isDefault} onChange={e => setAddressDraft({...addressDraft,isDefault:e.target.checked})} /> Set as default</label>
               </div>
               {addressError && <p className="address-error">{addressError}</p>}
-              <button className="outline-button address-save-button" disabled={addressBusy || !addressDraft.addressLine.trim()} onClick={() => void addSavedAddress()}>{addressBusy ? 'Saving…' : 'Add address'}</button>
+              <button className="primary-button address-save-button" disabled={addressBusy || !addressDraft.label.trim() || addressDraft.addressLine.trim().length < 5} onClick={() => void addSavedAddress()}>{addressBusy ? 'Saving…' : 'Save address'}</button></div>}
             </div>
             <button className="outline-button location-button" type="button" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? 'Getting location…' : 'Use my current location'}</button>
             {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
