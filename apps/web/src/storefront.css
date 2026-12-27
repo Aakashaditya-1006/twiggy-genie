@@ -2733,3 +2733,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .restaurant-pagination > div { width:100%; }
   .restaurant-pagination .outline-button { flex:1; }
 }
+
+/* Live MCP health indicator */
+.live-pill.mcp-health-online span{background:#4f8a32;box-shadow:0 0 0 4px #4f8a3220}
+.live-pill.mcp-health-offline span{background:#bd321e;box-shadow:0 0 0 4px #bd321e20}
+.live-pill.mcp-health-checking span,.live-pill.mcp-health-unconfigured span{background:#b68a22;box-shadow:0 0 0 4px #b68a2220}
