@@ -321,6 +321,17 @@ const sessionList = await request('/api/chat/sessions', { headers });
 assert(sessionList.status === 200 && sessionList.body.sessions.some(session =>
   session.id === sessionId && session.preview === 'I found suitable options.'
 ), 'Chat session list did not return the latest message preview');
+const crossUserSessionRead = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { headers: isolatedHeaders });
+assert(crossUserSessionRead.status === 404, 'A user could read another account chat session');
+const crossUserSessionWrite = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}/messages`, {
+  method: 'PUT', headers: isolatedHeaders,
+  body: JSON.stringify({ messages: [{ role: 'user', content: 'Attempt to overwrite another account history' }] })
+});
+assert(crossUserSessionWrite.status === 404, 'A user could overwrite another account chat session');
+const crossUserSessionDelete = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, {
+  method: 'DELETE', headers: isolatedHeaders
+});
+assert(crossUserSessionDelete.status === 404, 'A user could delete another account chat session');
 const sessionDeleted = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE', headers });
 assert(sessionDeleted.status === 200, 'Chat session deletion failed');
 const deletedSessionRead = await request(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { headers });
