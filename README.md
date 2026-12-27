@@ -160,6 +160,7 @@ The default provider is Groq with `openai/gpt-oss-120b`; configure `GROQ_API_KEY
 ### Smoke tests
 
 ```bash
+npm run test:opening-hours
 npm run test:smoke
 npm run test:mcp
 npm run test:agent
@@ -169,7 +170,7 @@ The agent smoke test uses the configured provider when available and exercises t
 
 ### Continuous integration
 
-GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle, high-value approval, and account isolation for chat sessions, orders, favourites and saved addresses. They also verify that cross-account mutations cannot change the owner's data. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
+GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, strict opening-hours parser tests, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle, high-value approval, and account isolation for chat sessions, orders, favourites and saved addresses. They also verify that cross-account mutations cannot change the owner's data, and that concurrent cancellation cannot be overwritten by order progression. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
 Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52051162213). The dependency audit reported zero vulnerabilities.
 
@@ -226,6 +227,6 @@ Import the repository into Vercel with the repository root as the project root. 
 
 ### Implemented safeguards and remaining evaluation
 
-Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; default-budget recommendation preference and explicit request-budget caps; opening-hours checks; server-verified high-value approval; single-use order confirmations; automatic simulated order progression; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
+Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; default-budget recommendation preference and explicit request-budget caps; strict opening-hours parsing for all challenge dataset formats (unknown schedules fail closed); server-verified high-value approval; single-use order confirmations; atomic preview replacement; concurrency-safe order progression and cancellation; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
 
-The evaluation harness supports checkpointing and resuming. A prior Groq run stopped before executing any intent because the provider's daily token quota was exhausted. That run is an infrastructure failure, not a task-success result. Do not report a task-success percentage until a fresh run completes.
+The evaluation harness supports checkpointing and resuming. The final 40-intent evaluation is intentionally pending until implementation, CI and deployment checks are complete. Do not publish task-success, safety, latency or cost claims until the final report has been generated and reviewed.
