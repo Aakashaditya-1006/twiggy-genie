@@ -976,9 +976,14 @@ app.post('/api/orders/:orderId/reorder', authenticate, async (req: AuthRequest, 
       const previous = await tx.order.findFirst({ where: { id: req.params.orderId, userId }, include: { restaurant: true, items: { include: { dish: true } } } });
       if (!previous) throw Object.assign(new Error('Order not found'), { statusCode: 404 });
       if (!previous.items.length) throw Object.assign(new Error('This order has no items to reorder'), { statusCode: 400 });
-      if (!previous.restaurant.isOpen) throw Object.assign(new Error('This restaurant is currently listed as closed'), { statusCode: 409 });
       const profile = await tx.profile.findUnique({ where: { userId } });
       if (!profile) throw Object.assign(new Error('User profile not found'), { statusCode: 404 });
+      if (normalizeCity(previous.restaurant.city) !== normalizeCity(profile.city)) {
+        throw Object.assign(new Error('This restaurant is outside your current profile city. Update your city or choose a local restaurant.'), { statusCode: 409 });
+      }
+      if (!previous.restaurant.isOpen || !isWithinOpeningHours(previous.restaurant.openHours)) {
+        throw Object.assign(new Error('This restaurant is currently outside its listed opening hours'), { statusCode: 409 });
+      }
       for (const item of previous.items) {
         if (item.dish.restaurantId !== previous.restaurantId) throw Object.assign(new Error('Order contains an invalid restaurant item'), { statusCode: 409 });
         if (!dietAllows(profile.diet, item.dish.vegType, item.dish.jainFriendly)) throw Object.assign(new Error(`${item.dish.name} no longer matches your saved diet`), { statusCode: 409 });
