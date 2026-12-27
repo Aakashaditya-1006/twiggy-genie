@@ -224,6 +224,13 @@ assert(placed.status === 201 && placed.body.order.status === 'PLACED', 'Confirme
 
 const crossUserOrderRead = await request(`/api/orders/${encodeURIComponent(placed.body.order.id)}`, { headers: isolatedHeaders });
 assert(crossUserOrderRead.status === 404, 'A user read another account order');
+const crossUserOrderCancel = await request(`/api/orders/${encodeURIComponent(placed.body.order.id)}/cancel`, {
+  method: 'POST', headers: isolatedHeaders
+});
+assert(crossUserOrderCancel.status === 404, 'A user cancelled another account order');
+const ownerOrderAfterCrossUserCancel = await request(`/api/orders/${encodeURIComponent(placed.body.order.id)}`, { headers });
+assert(ownerOrderAfterCrossUserCancel.status === 200 && ownerOrderAfterCrossUserCancel.body.order.status === 'PLACED',
+  'Cross-account cancellation changed the order owner status');
 
 const replay = await request('/api/orders', {
   method: 'POST', headers,
@@ -255,16 +262,44 @@ const favoriteAdded = await request('/api/favorites/restaurants/R001', { method:
 assert(favoriteAdded.status === 201, 'Restaurant favourite could not be saved');
 const favorites = await request('/api/favorites/restaurants', { headers });
 assert(favorites.status === 200 && favorites.body.favorites.some(item => item.restaurantId === 'R001'), 'Saved restaurant was not returned');
+const isolatedFavorites = await request('/api/favorites/restaurants', { headers: isolatedHeaders });
+assert(isolatedFavorites.status === 200 && isolatedFavorites.body.favorites.length === 0,
+  'A new account inherited another account restaurant favourites');
+await request('/api/favorites/restaurants/R001', { method: 'DELETE', headers: isolatedHeaders });
+const favoritesAfterCrossUserRemoval = await request('/api/favorites/restaurants', { headers });
+assert(favoritesAfterCrossUserRemoval.status === 200 && favoritesAfterCrossUserRemoval.body.favorites.some(item => item.restaurantId === 'R001'),
+  'A different account removed the restaurant favourite');
+
 const dishFavorite = await request('/api/favorites/dishes/D0001', { method: 'POST', headers });
 assert(dishFavorite.status === 201, 'Dish favourite could not be saved');
 const dishFavorites = await request('/api/favorites/dishes', { headers });
 assert(dishFavorites.status === 200 && dishFavorites.body.favorites.some(item => item.dishId === 'D0001'), 'Saved dish was not returned');
+const isolatedDishFavorites = await request('/api/favorites/dishes', { headers: isolatedHeaders });
+assert(isolatedDishFavorites.status === 200 && isolatedDishFavorites.body.favorites.length === 0,
+  'A new account inherited another account dish favourites');
+await request('/api/favorites/dishes/D0001', { method: 'DELETE', headers: isolatedHeaders });
+const dishFavoritesAfterCrossUserRemoval = await request('/api/favorites/dishes', { headers });
+assert(dishFavoritesAfterCrossUserRemoval.status === 200 && dishFavoritesAfterCrossUserRemoval.body.favorites.some(item => item.dishId === 'D0001'),
+  'A different account removed the dish favourite');
+
 const dishFavoriteRemoved = await request('/api/favorites/dishes/D0001', { method: 'DELETE', headers });
 assert(dishFavoriteRemoved.status === 200, 'Dish favourite could not be removed');
 const favoriteRemoved = await request('/api/favorites/restaurants/R001', { method: 'DELETE', headers });
 assert(favoriteRemoved.status === 200, 'Restaurant favourite could not be removed');
 const savedAddress = await request('/api/addresses', { method: 'POST', headers, body: JSON.stringify({ label: 'Home', addressLine: '12 Test Street, Bengaluru 560001', city: 'Bengaluru', isDefault: true }) });
 assert(savedAddress.status === 201 && savedAddress.body.address.isDefault, 'Default delivery address could not be saved');
+const crossUserAddressEdit = await request(`/api/addresses/${encodeURIComponent(savedAddress.body.address.id)}`, {
+  method: 'PATCH', headers: isolatedHeaders, body: JSON.stringify({ addressLine: '99 Other User Road, Bengaluru 560001' })
+});
+assert(crossUserAddressEdit.status === 404, 'A user edited another account saved address');
+const crossUserAddressDelete = await request(`/api/addresses/${encodeURIComponent(savedAddress.body.address.id)}`, {
+  method: 'DELETE', headers: isolatedHeaders
+});
+assert(crossUserAddressDelete.status === 404, 'A user deleted another account saved address');
+const ownerAddressAfterCrossUserActions = await request('/api/addresses', { headers });
+assert(ownerAddressAfterCrossUserActions.status === 200 &&
+  ownerAddressAfterCrossUserActions.body.addresses.some(item => item.id === savedAddress.body.address.id),
+  'Cross-account address operations changed the owner saved address');
 const addressUpdated = await request(`/api/addresses/${encodeURIComponent(savedAddress.body.address.id)}`, {
   method: 'PATCH', headers, body: JSON.stringify({ addressLine: '18 Updated Test Street, Bengaluru 560001' })
 });
