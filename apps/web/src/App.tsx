@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+const MCP = (import.meta.env.VITE_MCP_BASE_URL ?? '').replace(/\/$/, '');
 type Profile = {
   city: string; diet: string; allergens: string[]; budget: number;
   address?: string | null; lat?: number | null; lng?: number | null;
@@ -213,6 +214,7 @@ export default function App() {
   const [favoriteBusy, setFavoriteBusy] = useState<string | null>(null);
   const [reorderBusy, setReorderBusy] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mcpHealth, setMcpHealth] = useState<'checking' | 'online' | 'offline' | 'unconfigured'>('checking');
   const [chatError, setChatError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
@@ -255,6 +257,26 @@ export default function App() {
   const messagesEnd = useRef<HTMLDivElement>(null);
   const toolHistoryRef = useRef<ToolHistory[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
+
+  useEffect(() => {
+    if (!MCP) {
+      setMcpHealth('unconfigured');
+      return;
+    }
+    let cancelled = false;
+    const checkMcpHealth = async () => {
+      try {
+        const response = await fetch(`${MCP}/health`, { signal: AbortSignal.timeout(5000) });
+        const body = await response.json().catch(() => ({}));
+        if (!cancelled) setMcpHealth(response.ok && body.ok === true && body.service === 'twiggy-mcp-server' ? 'online' : 'offline');
+      } catch {
+        if (!cancelled) setMcpHealth('offline');
+      }
+    };
+    void checkMcpHealth();
+    const interval = window.setInterval(() => void checkMcpHealth(), 30000);
+    return () => { cancelled = true; window.clearInterval(interval); };
+  }, []);
 
   useEffect(() => { toolHistoryRef.current = toolHistory; }, [toolHistory]);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
@@ -1036,7 +1058,7 @@ export default function App() {
           <div className="chat-main-v2">
           <div className="conversation-head">
             <div><div className="eyebrow">YOUR FOOD ASSISTANT</div><h2>{chatSessions.find(session => session.id === activeSessionId)?.title || 'What are you in the mood for?'}</h2></div>
-            <div className="conversation-meta"><span className="live-pill"><span /> LIVE</span><span className="muted">MCP connected</span><button type="button" className="genie-order-toggle" onClick={() => setMobilePanel(true)} aria-label="Open order desk"><ShoppingBag size={16}/><span>Order desk</span><b>{cart?.itemCount ?? 0}</b></button></div>
+            <div className="conversation-meta"><span className={`live-pill mcp-health-${mcpHealth}`} aria-live="polite"><span /> MCP {mcpHealth === "online" ? "ONLINE" : mcpHealth === "offline" ? "OFFLINE" : mcpHealth === "unconfigured" ? "NOT CONFIGURED" : "CHECKING"}</span><span className="muted">Streaming assistant</span><button type="button" className="genie-order-toggle" onClick={() => setMobilePanel(true)} aria-label="Open order desk"><ShoppingBag size={16}/><span>Order desk</span><b>{cart?.itemCount ?? 0}</b></button></div>
           </div>
           <div className="chat-scroll" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {messages.length === 0 && (
