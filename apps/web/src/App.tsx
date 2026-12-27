@@ -68,8 +68,32 @@ function foodImageFor(value: string, kind: FoodImageKind = 'dish') {
   return rules.find(rule => rule.match.test(value)) ?? null;
 }
 
-function FoodImage({ value, kind = 'dish' }: { value: string; kind?: FoodImageKind }) {
-  const image = foodImageFor(value, kind);
+const RESTAURANT_CARD_IMAGES = [
+  'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1581873372796-635b67ca2008?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?auto=format&fit=crop&w=900&q=85',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85'
+];
+
+function FoodImage({ value, kind = 'dish', variant }: { value: string; kind?: FoodImageKind; variant?: number }) {
+  const matchedImage = foodImageFor(value, kind);
+  const image = variant == null ? matchedImage : { src: RESTAURANT_CARD_IMAGES[variant % RESTAURANT_CARD_IMAGES.length], label: value + ' restaurant food' };
   const [failed, setFailed] = useState(false);
   if (!image || failed) {
     return <div className="food-card-image food-image-placeholder" role="img" aria-label={'No verified photo available for ' + value}>
@@ -264,6 +288,7 @@ export default function App() {
   const [editAddressDraft, setEditAddressDraft] = useState({ label: '', recipient: '', phone: '', addressLine: '', city: 'Bengaluru' });
   const [addressDraft, setAddressDraft] = useState({ label: 'Home', recipient: '', phone: '', addressLine: '', city: 'Bengaluru', isDefault: false });
   const [addressBusy, setAddressBusy] = useState(false);
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
   const [addressError, setAddressError] = useState('');
   const authEpochRef = useRef(0);
   const messagesEnd = useRef<HTMLDivElement>(null);
@@ -582,6 +607,7 @@ export default function App() {
       const list = await api('/api/addresses', token); setSavedAddresses(list.addresses ?? []);
       if (result.address?.isDefault) { const p = await api('/api/profile', token); setProfile(p.profile); setProfileDraft(p.profile); }
       setAddressDraft({ label: 'Home', recipient: '', phone: '', addressLine: '', city: profile?.city ?? 'Bengaluru', isDefault: false });
+      setAddressFormOpen(false);
     } catch (error) { setAddressError(error instanceof Error ? error.message : 'Could not save address'); }
     finally { setAddressBusy(false); }
   }
@@ -1065,7 +1091,7 @@ export default function App() {
             </div>
             <div className="home-section-head home-restaurants-head"><div><span>CURATED FOR YOUR CITY</span><h2>Places to try</h2></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); setSelectedRestaurant(null); }}>Explore all <ArrowUp size={14}/></button></div>
             {restaurantLoading && restaurants.length === 0 ? <div className="home-loading"><LoaderCircle className="spin" size={18}/> Loading restaurants…</div> : <div className="home-restaurant-grid">
-              {restaurants.slice(0,4).map(restaurant => <article className="home-restaurant-card" key={restaurant.id}><FoodImage value={restaurant.cuisine} kind="cuisine"/><div className="home-restaurant-info"><div><strong>{restaurant.name}</strong><span>{restaurant.cuisine}</span></div><span className="home-rating"><Star size={12} fill="currentColor"/> {restaurant.rating}</span></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); void loadMenu(restaurant); }}>View menu <ArrowUp size={13}/></button></article>)}
+              {restaurants.slice(0,4).map((restaurant, index) => <article className="home-restaurant-card" key={restaurant.id}><FoodImage value={restaurant.cuisine} kind="cuisine" variant={index}/><div className="home-restaurant-info"><div><strong>{restaurant.name}</strong><span>{restaurant.cuisine}</span></div><span className="home-rating"><Star size={12} fill="currentColor"/> {restaurant.rating}</span></div><button onClick={() => { setActiveView('explore'); setExplorerOpen(true); void loadMenu(restaurant); }}>View menu <ArrowUp size={13}/></button></article>)}
               {!restaurantLoading && restaurants.length === 0 && <div className="home-empty">Restaurant recommendations will appear here when the dataset is available.</div>}
             </div>}
             <div className="home-safety"><ShieldCheck size={15}/> Diet and allergen checks run before cart updates.</div>
@@ -1150,7 +1176,7 @@ export default function App() {
                             const eligible = item.eligibleForProfile !== false;
                             const allergens = Array.isArray(item.allergens) ? item.allergens : [];
                             return <article className="genie-result-card" key={id}>
-                              <FoodImage value={isRestaurant ? (item.cuisine ?? item.name ?? '') : (item.name ?? item.dishName ?? '')} kind={isRestaurant ? 'cuisine' : 'dish'} />
+                              <FoodImage value={isRestaurant ? (item.cuisine ?? item.name ?? '') : (item.name ?? item.dishName ?? '')} kind={isRestaurant ? 'cuisine' : 'dish'} variant={isRestaurant ? itemIndex : undefined} />
                               <div className="genie-result-card-copy">
                                 <strong>{item.name ?? item.dishName ?? 'Unnamed result'}</strong>
                                 <span>{isRestaurant ? [item.cuisine, item.priceBand != null ? 'Price band ' + item.priceBand : null].filter(Boolean).join(' · ') : [item.vegType, item.spiceLevel != null ? 'Spice ' + item.spiceLevel + '/5' : null].filter(Boolean).join(' · ')}</span>
@@ -1343,8 +1369,8 @@ export default function App() {
                 {restaurantLoading ? <div className="explorer-empty"><LoaderCircle className="spin" /> Finding restaurants…</div> : (
                   <>
                   <div className="explorer-results-bar"><span><strong>{visibleRestaurants.length}</strong> {visibleRestaurants.length === 1 ? 'restaurant' : 'restaurants'} found</span><span>{restaurantSort === 'rating' ? 'Sorted by rating' : restaurantSort === 'price' ? 'Sorted by price band' : restaurantSort === 'distance' ? 'Sorted by distance' : restaurantSort === 'name' ? 'Sorted alphabetically' : 'Recommended order'}</span></div>
-                  <div className="restaurant-grid">{visibleRestaurants.map(restaurant => <article className="restaurant-card" key={restaurant.id}>
-                    <FoodImage value={restaurant.cuisine} kind="cuisine" /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
+                  <div className="restaurant-grid">{visibleRestaurants.map((restaurant, index) => <article className="restaurant-card" key={restaurant.id}>
+                    <FoodImage value={restaurant.cuisine} kind="cuisine" variant={index} /><div className="restaurant-card-top"><span className="restaurant-symbol"><Utensils size={17} /></span><div className="restaurant-card-actions"><span className="rating-pill"><Star size={13} /> {restaurant.rating}</span><button className={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'favorite-toggle active' : 'favorite-toggle'} onClick={() => void toggleFavoriteRestaurant(restaurant.id)} disabled={favoriteBusy === restaurant.id} aria-label="Toggle favourite"><Heart size={15} fill={favoriteRestaurants.some(item => item.restaurantId === restaurant.id) ? 'currentColor' : 'none'} /></button></div></div>
                     <div className="result-card-copy">
                       <div className="result-card-title-row"><h3>{restaurant.name}</h3><span className="result-price-band">Band {restaurant.priceBand}</span></div>
                       <p>{restaurant.cuisine}{restaurant.city ? ` · ${restaurant.city}` : ''}</p>
@@ -1379,9 +1405,9 @@ export default function App() {
             <label>Diet<select value={profileDraft.diet} onChange={e => setProfileDraft({ ...profileDraft, diet: e.target.value })}><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>
             <label>Allergens <input value={profileDraft.allergens.join(', ')} onChange={e => setProfileDraft({ ...profileDraft, allergens: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} placeholder="Peanut, dairy, shellfish" /></label>
             <label>Default budget (₹) <input type="number" min="1" max="100000" value={profileDraft.budget} onChange={e => setProfileDraft({ ...profileDraft, budget: Number(e.target.value) })} /></label>
-            <label>Delivery address <input value={profileDraft.address ?? ''} onChange={e => setProfileDraft({ ...profileDraft, address: e.target.value })} placeholder="House, street, area, city" /></label>
+            <label>Fallback delivery address <input value={profileDraft.address ?? ''} onChange={e => setProfileDraft({ ...profileDraft, address: e.target.value })} placeholder="House, street, area, city" /></label>
             <div className="address-book-section">
-              <div className="address-book-heading"><strong>Saved delivery addresses</strong><span>{savedAddresses.length} saved</span></div>
+              <div className="address-book-heading"><div><strong>Saved delivery addresses</strong><span>{savedAddresses.length} saved</span></div><button type="button" className="address-add-toggle" onClick={() => { setAddressFormOpen(value => !value); setEditingAddressId(null); }}>{addressFormOpen ? "Close form" : "+ Add address"}</button></div>
               {savedAddresses.length ? <div className="saved-address-list">{savedAddresses.map(address => <div className="saved-address-card" key={address.id}>
                 <div className="saved-address-content">
                   <strong>{address.label}</strong>{address.isDefault && <span className="default-address-tag">DEFAULT</span>}
@@ -1405,7 +1431,7 @@ export default function App() {
                   <button className="address-delete" disabled={addressBusy} onClick={() => void deleteSavedAddress(address.id)} aria-label="Delete address"><X size={13}/></button>
                 </div>
               </div>)}</div> : <p className="address-empty">No saved addresses yet. Add one below.</p>}
-              <div className="address-add-grid">
+              {addressFormOpen && <div className="address-add-form"><div className="address-add-grid">
                 <label>Label<input value={addressDraft.label} onChange={e => setAddressDraft({...addressDraft,label:e.target.value})} placeholder="Home / Work" /></label>
                 <label>Recipient<input value={addressDraft.recipient} onChange={e => setAddressDraft({...addressDraft,recipient:e.target.value})} placeholder="Name (optional)" /></label>
                 <label>Phone<input value={addressDraft.phone} onChange={e => setAddressDraft({...addressDraft,phone:e.target.value})} placeholder="Phone (optional)" /></label>
@@ -1414,7 +1440,7 @@ export default function App() {
                 <label className="address-default-check"><input type="checkbox" checked={addressDraft.isDefault} onChange={e => setAddressDraft({...addressDraft,isDefault:e.target.checked})} /> Set as default</label>
               </div>
               {addressError && <p className="address-error">{addressError}</p>}
-              <button className="outline-button address-save-button" disabled={addressBusy || !addressDraft.addressLine.trim()} onClick={() => void addSavedAddress()}>{addressBusy ? 'Saving…' : 'Add address'}</button>
+              <button className="primary-button address-save-button" disabled={addressBusy || !addressDraft.label.trim() || addressDraft.addressLine.trim().length < 5} onClick={() => void addSavedAddress()}>{addressBusy ? 'Saving…' : 'Save address'}</button></div>}
             </div>
             <button className="outline-button location-button" type="button" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? 'Getting location…' : 'Use my current location'}</button>
             {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}

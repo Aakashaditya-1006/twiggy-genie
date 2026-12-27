@@ -2770,3 +2770,85 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .chat-main-v2 .genie-prompt-grid>button{min-height:70px!important}
  .chat-main-v2 .genie-prompt-copy small{font-size:9px!important}
 }
+
+
+/* Account settings and address-book usability pass */
+.profile-modal{
+  width:min(560px,calc(100vw - 28px))!important;
+  max-height:min(88vh,860px)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  padding:24px!important;
+  scrollbar-gutter:stable;
+}
+.profile-modal .modal-head{
+  position:sticky!important;
+  top:-24px!important;
+  z-index:5!important;
+  margin:-24px -24px 18px!important;
+  padding:20px 24px 15px!important;
+  background:#fffef7!important;
+  border-bottom:1px solid #e9ede4!important;
+}
+.profile-modal>label{display:block!important;margin:0 0 13px!important}
+.profile-modal input,.profile-modal select,.profile-modal textarea{min-height:42px!important}
+.profile-modal .address-book-section{
+  margin:18px 0!important;
+  padding:17px!important;
+  border:1px solid #e2e8dc!important;
+  border-radius:17px!important;
+  background:#f8faf3!important;
+}
+.address-book-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;margin-bottom:13px!important;
+}
+.address-book-heading>div{display:grid;gap:4px}
+.address-book-heading>div span{font-size:11px;color:#7b877a}
+.address-add-toggle{
+  border:0!important;background:#e8efdc!important;color:#234b37!important;
+  border-radius:999px!important;padding:9px 13px!important;font-size:11px!important;
+  font-weight:800!important;white-space:nowrap;
+}
+.saved-address-list{display:grid!important;gap:9px!important}
+.saved-address-card{
+  display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
+  gap:12px!important;padding:13px!important;border:1px solid #e5e9df!important;
+  border-radius:13px!important;background:#fff!important;
+}
+.saved-address-content{min-width:0!important;flex:1}
+.saved-address-content p{margin:5px 0!important;overflow-wrap:anywhere}
+.saved-address-content small{display:block;line-height:1.5;overflow-wrap:anywhere}
+.saved-address-actions{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:6px!important}
+.saved-address-actions button{
+  border:1px solid #e2e8dc!important;border-radius:999px!important;
+  background:#f8faf3!important;padding:7px 9px!important;font-size:10px!important;
+}
+.address-add-form{
+  margin-top:13px!important;padding:14px!important;border:1px solid #e2e8dc!important;
+  border-radius:13px!important;background:#fff!important;
+}
+.address-add-grid{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:12px!important;
+}
+.address-add-grid label{min-width:0!important}
+.address-add-grid .address-line-field{grid-column:1/-1}
+.address-add-grid textarea{width:100%!important;min-height:74px!important}
+.address-add-form .address-save-button{width:100%!important;margin-top:12px!important}
+.profile-modal .location-button{width:100%!important;justify-content:center!important;margin:8px 0!important}
+.profile-modal .coordinate-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.profile-modal .modal-actions{
+  position:sticky!important;bottom:-24px!important;z-index:4!important;
+  margin:18px -24px -24px!important;padding:14px 24px 20px!important;
+  background:#fffef7!important;border-top:1px solid #e9ede4!important;
+}
+@media(max-width:560px){
+  .profile-modal{width:calc(100vw - 16px)!important;max-height:92vh!important;padding:17px!important;border-radius:20px!important}
+  .profile-modal .modal-head{top:-17px!important;margin:-17px -17px 15px!important;padding:16px 17px 13px!important}
+  .profile-modal .modal-actions{bottom:-17px!important;margin:14px -17px -17px!important;padding:12px 17px 15px!important}
+  .address-add-grid{grid-template-columns:1fr!important}
+  .address-add-grid .address-line-field{grid-column:auto}
+  .saved-address-card{display:block!important}
+  .saved-address-actions{justify-content:flex-start!important;margin-top:10px!important}
+}
