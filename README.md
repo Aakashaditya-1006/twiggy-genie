@@ -206,6 +206,14 @@ The current Render service endpoints are:
 - API health: https://twiggy-api-a2qn.onrender.com/health
 - MCP health: https://twiggy-mcp-bkjl.onrender.com/health
 
+Run the read-only production health check from a machine with outbound internet access:
+
+```bash
+npm run test:deployment
+```
+
+Override the defaults with `API_URL`, `MCP_URL` and `WEB_URL` when testing another deployment. The script checks the frontend HTTP response, API database health and MCP health; it does not create accounts, carts or orders.
+
 Render may take several minutes to deploy a new commit. Verify the API and MCP health endpoints after each deployment. The web app uses `VITE_API_BASE_URL`; the API uses `MCP_SERVER_BASE_URL` without the `/mcp` suffix; the MCP service uses `MCP_API_BASE_URL` and `CORS_ORIGIN`.
 
 ### Render deployment
