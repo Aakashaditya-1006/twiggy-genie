@@ -66,45 +66,21 @@ For an order total above ₹2,000, the flow requires two distinct approvals:
 Clients that cannot complete the required MCP input flow fail closed. The model prompt is not the approval control; the API's signed approval record is.
 ## 5. Evaluation status and observed infrastructure failure
 
-The first five-intent evaluation attempt was run on 25 December 2026 against the deployed API. It did not evaluate agent task performance because the configured Groq model quota was exhausted before the first intent could execute.
+A historical five-intent evaluation attempt on 25 December 2026 was interrupted by the configured Groq model's daily token quota before any intent completed. The report recorded five selected intents, zero completed intents, one infrastructure failure, four skipped intents and zero tool calls. The provider returned HTTP 429 with the `provider_daily_quota` classification.
 
-The generated report recorded:
+**Interpretation:** that attempt measures provider availability, not agent task performance. It must not be reported as a task-success or safety score. Other partial evaluation results are also not a substitute for the final full-suite result.
 
-- Selected intents: 5
-- Completed intents: 0
-- Infrastructure failures: 1
-- Skipped after quota exhaustion: 4
-- Tool calls: 0
-- Input/output tokens recorded by the evaluator: 0
-- Infrastructure classification: `provider_daily_quota`
+The final 40-intent evaluation is deliberately reserved until the implementation, CI and deployment checks are complete. Run it once the provider quota and deployed services are available. Record the report path, task success rate, execution coverage, infrastructure failures, constraint violations, latency and cost. If provider quota is exhausted, classify the affected intents as infrastructure failures and do not claim a full-suite score.
 
-The provider response was HTTP 429 for `openai/gpt-oss-120b`: daily token limit 200,000, 198,998 already used, and 2,280 requested. The provider indicated that the request could be retried after its quota reset.
+See `evals/README.md` for the supported run and resume commands. Do not run the intent evaluation as part of routine CI.
 
-**Interpretation:** this is a provider-capacity failure, not an agent reasoning failure. No ordering tools ran, so the attempt cannot be used to claim a task success rate or a constraint-violation rate. The evaluation must be rerun after quota availability is restored.
+## 6. Regression coverage completed in CI
 
-Report: `evals/results/eval-2026-12-25T16-27-04-261Z.json`.
+The API smoke suite now verifies that a partial profile update preserves omitted allergen fields. Additional regression coverage checks concurrent cart initialization, checkout preview replacement, single-use order confirmation, atomic cancellation and a race between order progression and cancellation. The order simulator uses conditional state transitions and retries serializable conflicts so a stale read cannot overwrite a committed cancellation.
 
-### Required follow-up before submission
+The challenge dataset's opening-hours values were inspected directly: 108 records use `10:00-23:00` and 12 use `18:00-02:00`. Both formats are tested, including overnight rollover and exclusive closing boundaries. Missing or malformed schedules fail closed. The dedicated `npm run test:opening-hours` suite is part of CI.
 
-After the provider quota is available:
-
-1. Run the five-intent smoke evaluation.
-2. Inspect each completed intent and its tool trace.
-3. Select a genuine agent/task failure, if one occurs.
-4. Record the exact intent, observed failure and root cause.
-5. Make a targeted code or prompt change.
-6. Rerun the same intent and record the result.
-7. Run the full 40-intent suite and publish only measured metrics.
-
-Do not present the quota interruption as a fixed agent bug, and do not invent a successful retest.
-
-## 6. Regression discovered during API integration
-
-An earlier API smoke test identified a partial-profile-update regression: updating one profile field could overwrite the saved allergen list when that field was omitted from the request.
-
-The API update path was changed to apply only keys explicitly supplied by the caller, and a regression assertion was added to verify that the allergen list survives an unrelated profile update.
-
-Before submission, rerun the API smoke suite and verify the CI workflow for the commit containing this fix. Do not describe the regression as fully verified in production unless that verification has actually been completed.
+These are CI-verified regression controls. They do not constitute an independent production deployment test or the final 40-intent evaluation.
 
 ## 7. Demonstration sequence
 
