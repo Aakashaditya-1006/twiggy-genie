@@ -23,9 +23,28 @@ function dietAllows(diet, dish) {
   if (diet === 'eggetarian') return ['veg', 'egg'].includes(dish.vegType);
   return true;
 }
+function normalizeAllergen(value) {
+  const raw = String(value).trim().toLowerCase().replace(/[ -]+/g, '_');
+  const aliases = {
+    peanuts: 'peanut', groundnut: 'peanut', groundnuts: 'peanut',
+    dairy: 'milk', lactose: 'milk', eggs: 'egg',
+    gluten: 'wheat', soya: 'soy', soybean: 'soy', soybeans: 'soy',
+    treenut: 'tree_nut', almond: 'tree_nut', almonds: 'tree_nut',
+    cashew: 'tree_nut', cashews: 'tree_nut', walnut: 'tree_nut',
+    walnuts: 'tree_nut', pistachio: 'tree_nut', pistachios: 'tree_nut',
+    hazelnut: 'tree_nut', hazelnuts: 'tree_nut', pecan: 'tree_nut',
+    pecans: 'tree_nut'
+  };
+  const singular = raw.endsWith('s') ? raw.slice(0, -1) : raw;
+  return aliases[raw] ?? aliases[singular] ?? singular;
+}
 function containsAllergen(profileAllergens, dishAllergens) {
-  const blocked = new Set(profileAllergens.map(x => x.toLowerCase()));
-  return dishAllergens.some(x => blocked.has(x.toLowerCase()));
+  const blocked = new Set(profileAllergens.map(normalizeAllergen));
+  if (blocked.has('nut')) {
+    blocked.add('peanut');
+    blocked.add('tree_nut');
+  }
+  return dishAllergens.some(value => blocked.has(normalizeAllergen(value)));
 }
 function classifyInfrastructureError(message) {
   if (/tokens per day|\bTPD\b|daily token|daily quota/i.test(message)) return 'provider_daily_quota';
