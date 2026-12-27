@@ -23,7 +23,8 @@
     "dev:web": "npm --workspace @twiggy/web run dev",
     "test:agent": "node scripts/smoke-agent.mjs",
     "eval": "node evals/run-evals.mjs",
-    "test:opening-hours": "node scripts/test-opening-hours.mjs"
+    "test:opening-hours": "node scripts/test-opening-hours.mjs",
+    "test:deployment": "node scripts/smoke-deployment.mjs"
   },
   "engines": {
     "node": ">=22.0.0",
