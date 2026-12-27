@@ -314,36 +314,42 @@ export default function App() {
     setSessionsLoading(true);
     try {
       const requestEpoch = authEpochRef.current;
-    const [p, c, o, f, d, sessionResult] = await Promise.all([
-      api('/api/profile', auth),
-      api('/api/cart', auth),
-      api('/api/orders', auth),
-      api('/api/favorites/restaurants', auth),
-      api('/api/favorites/dishes', auth),
-      api('/api/chat/sessions', auth)
-    ]);
-    if (requestEpoch !== authEpochRef.current) return;
-    setProfile(p.profile);
-    setProfileDraft(p.profile);
-    setCart(c.cart);
-    setOrders(o.orders);
-    setFavoriteRestaurants(f.favorites ?? []);
-    setFavoriteDishes(d.favorites ?? []);
-    const sessions: ChatSession[] = sessionResult.sessions ?? [];
-    setChatSessions(sessions);
-    if (sessions.length) {
-      const current = sessions[0];
-      setActiveSessionId(current.id);
-      const selected = await api('/api/chat/sessions/' + current.id, auth);
+      const [p, c, o, f, d, sessionResult] = await Promise.all([
+        api('/api/profile', auth),
+        api('/api/cart', auth),
+        api('/api/orders', auth),
+        api('/api/favorites/restaurants', auth),
+        api('/api/favorites/dishes', auth),
+        api('/api/chat/sessions', auth)
+      ]);
       if (requestEpoch !== authEpochRef.current) return;
-      const history = (selected.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
-      messagesRef.current = history; setMessages(history);
-    } else {
-      const created = await api('/api/chat/sessions', auth, { method: 'POST', body: JSON.stringify({}) });
-      if (requestEpoch !== authEpochRef.current) return;
-      const session = created.session as ChatSession;
-      setChatSessions([session]); setActiveSessionId(session.id);
-      messagesRef.current = []; setMessages([]);
+      setProfile(p.profile);
+      setProfileDraft(p.profile);
+      setCart(c.cart);
+      setOrders(o.orders);
+      setFavoriteRestaurants(f.favorites ?? []);
+      setFavoriteDishes(d.favorites ?? []);
+      const sessions: ChatSession[] = sessionResult.sessions ?? [];
+      setChatSessions(sessions);
+      if (sessions.length) {
+        const current = sessions[0];
+        setActiveSessionId(current.id);
+        const selected = await api('/api/chat/sessions/' + current.id, auth);
+        if (requestEpoch !== authEpochRef.current) return;
+        const history = (selected.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
+        messagesRef.current = history;
+        setMessages(history);
+      } else {
+        const created = await api('/api/chat/sessions', auth, { method: 'POST', body: JSON.stringify({}) });
+        if (requestEpoch !== authEpochRef.current) return;
+        const session = created.session as ChatSession;
+        setChatSessions([session]);
+        setActiveSessionId(session.id);
+        messagesRef.current = [];
+        setMessages([]);
+      }
+    } finally {
+      setSessionsLoading(false);
     }
   }, []);
 
