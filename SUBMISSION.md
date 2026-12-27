@@ -68,4 +68,4 @@ Use a test account. Do not expose provider keys, database credentials, JWT secre
 
 The repository CI runs dependency auditing, dataset verification, TypeScript builds, PostgreSQL setup/seeding, opening-hours unit tests, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test.
 
-The final 40-intent evaluation is intentionally reserved until implementation and deployment checks are complete. Do not claim a task-success rate, safety score, latency or cost result until the final evaluation report has been generated and reviewed.
+The final 40-intent evaluation was not completed before the submission deadline. Partial runs showed mixed task outcomes and high response latency, but did not complete the full intent set and are not a valid full-suite benchmark. Accordingly, this submission makes no full-suite task-success, safety, latency or cost claim. The evaluation harness and report interpretation instructions are included so the suite can be completed after submission.
