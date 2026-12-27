@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { z } from 'zod';
-import { PrismaClient, Diet } from '@prisma/client';
+import { Prisma, PrismaClient, Diet } from '@prisma/client';
 import OpenAI from 'openai';
 import { Client as McpClient } from '@modelcontextprotocol/client';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -575,6 +575,21 @@ async function getActiveCart(userId: string) {
   }
 }
 
+async function withSerializableRetry<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>, maxAttempts = 3): Promise<T> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await prisma.$transaction(operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        timeout: 15000
+      });
+    } catch (error) {
+      const retryable = error && typeof error === 'object' && 'code' in error && error.code === 'P2034';
+      if (!retryable || attempt === maxAttempts) throw error;
+    }
+  }
+  throw new Error('Serializable transaction retry limit reached');
+}
+
 function cartSnapshot(cart: { id: string; items: Array<{ dishId: string; quantity: number; dish: { price: number; restaurantId: string } }> }) {
   const sorted = [...cart.items].sort((a, b) => a.dishId.localeCompare(b.dishId));
   const total = sorted.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
@@ -784,25 +799,33 @@ app.post('/api/cart/items', authenticate, async (req: AuthRequest, res, next) =>
     if (!dietAllows(profile.diet, dish.vegType, dish.jainFriendly)) return res.status(409).json({ error: `Dish violates the saved ${profile.diet} diet` });
     if (allergenConflict(profile.allergens, dish.allergens)) return res.status(409).json({ error: 'Dish contains an allergen in the user profile' });
 
-    const cart = await getActiveCart(req.userId!);
-    if (cart.items.some(item => item.dish.restaurantId !== dish.restaurantId)) {
-      return res.status(409).json({ error: 'A cart can contain dishes from only one restaurant. Clear the cart before switching restaurants.' });
-    }
-    const existing = cart.items.find(item => item.dishId === dish.id);
-    const nextQuantity = (existing?.quantity ?? 0) + parsed.data.quantity;
-    if (nextQuantity > 20) return res.status(400).json({ error: 'Maximum quantity per dish is 20' });
-    const currentTotal = cart.items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
-    const proposedTotal = currentTotal + dish.price * parsed.data.quantity;
-    if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
-      return res.status(409).json({ error: `Adding this dish would exceed the requested total limit of ₹${parsed.data.maxTotal}`, currentTotal, proposedTotal });
-    }
-    if (existing) {
-      await prisma.cartItem.update({ where: { id: existing.id }, data: { quantity: nextQuantity } });
-    } else {
-      await prisma.cartItem.create({ data: { cartId: cart.id, dishId: dish.id, quantity: parsed.data.quantity } });
-    }
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
-    return res.status(201).json({ message: 'Dish added to cart', cartId: cart.id });
+    const cartId = await withSerializableRetry(async tx => {
+      const cart = await tx.cart.upsert({
+        where: { userId: req.userId! },
+        create: { userId: req.userId! },
+        update: {},
+        include: { items: { include: { dish: true } } }
+      });
+      if (cart.items.some(item => item.dish.restaurantId !== dish.restaurantId)) {
+        throw Object.assign(new Error('A cart can contain dishes from only one restaurant. Clear the cart before switching restaurants.'), { statusCode: 409 });
+      }
+      const existing = cart.items.find(item => item.dishId === dish.id);
+      const nextQuantity = (existing?.quantity ?? 0) + parsed.data.quantity;
+      if (nextQuantity > 20) throw Object.assign(new Error('Maximum quantity per dish is 20'), { statusCode: 400 });
+      const currentTotal = cart.items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
+      const proposedTotal = currentTotal + dish.price * parsed.data.quantity;
+      if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
+        throw Object.assign(new Error(`Adding this dish would exceed the requested total limit of ₹${parsed.data.maxTotal}`), { statusCode: 409 });
+      }
+      if (existing) {
+        await tx.cartItem.update({ where: { id: existing.id }, data: { quantity: nextQuantity } });
+      } else {
+        await tx.cartItem.create({ data: { cartId: cart.id, dishId: dish.id, quantity: parsed.data.quantity } });
+      }
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+      return cart.id;
+    });
+    return res.status(201).json({ message: 'Dish added to cart', cartId });
   } catch (error) { return next(error); }
 });
 
@@ -810,36 +833,48 @@ app.patch('/api/cart/items/:itemId', authenticate, async (req: AuthRequest, res,
   try {
     const parsed = updateCartSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid quantity', details: parsed.error.flatten() });
-    const cart = await getActiveCart(req.userId!);
-    const item = cart.items.find(x => x.id === req.params.itemId);
-    if (!item) return res.status(404).json({ error: 'Cart item not found' });
-    const proposedTotal = cart.items.reduce((sum, current) =>
-      sum + (current.id === item.id ? current.dish.price * parsed.data.quantity : current.dish.price * current.quantity), 0);
-    if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
-      return res.status(409).json({ error: `Updating this item would exceed the requested total limit of ₹${parsed.data.maxTotal}`, proposedTotal });
-    }
-    await prisma.cartItem.update({ where: { id: item.id }, data: { quantity: parsed.data.quantity } });
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    await withSerializableRetry(async tx => {
+      const cart = await tx.cart.findUnique({
+        where: { userId: req.userId! },
+        include: { items: { include: { dish: true } } }
+      });
+      const item = cart?.items.find(x => x.id === req.params.itemId);
+      if (!item) throw Object.assign(new Error('Cart item not found'), { statusCode: 404 });
+      const proposedTotal = cart!.items.reduce((sum, current) =>
+        sum + (current.id === item.id ? current.dish.price * parsed.data.quantity : current.dish.price * current.quantity), 0);
+      if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
+        throw Object.assign(new Error(`Updating this item would exceed the requested total limit of ₹${parsed.data.maxTotal}`), { statusCode: 409 });
+      }
+      await tx.cartItem.update({ where: { id: item.id }, data: { quantity: parsed.data.quantity } });
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    });
     return res.json({ message: 'Cart item quantity updated' });
   } catch (error) { return next(error); }
 });
 
 app.delete('/api/cart/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const cart = await getActiveCart(req.userId!);
-    const item = cart.items.find(x => x.id === req.params.itemId);
-    if (!item) return res.status(404).json({ error: 'Cart item not found' });
-    await prisma.cartItem.delete({ where: { id: item.id } });
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    await withSerializableRetry(async tx => {
+      const cart = await tx.cart.findUnique({
+        where: { userId: req.userId! },
+        include: { items: { select: { id: true } } }
+      });
+      const item = cart?.items.find(x => x.id === req.params.itemId);
+      if (!item) throw Object.assign(new Error('Cart item not found'), { statusCode: 404 });
+      await tx.cartItem.delete({ where: { id: item.id } });
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    });
     return res.json({ message: 'Cart item removed' });
   } catch (error) { return next(error); }
 });
 
 app.delete('/api/cart', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const cart = await getActiveCart(req.userId!);
-    await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    await withSerializableRetry(async tx => {
+      const cart = await tx.cart.findUnique({ where: { userId: req.userId! }, select: { id: true } });
+      if (cart) await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    });
     return res.json({ message: 'Cart cleared' });
   } catch (error) { return next(error); }
 });

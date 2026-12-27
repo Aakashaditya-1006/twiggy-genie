@@ -207,6 +207,26 @@ assert(isolatedUser.status === 201, 'Isolation test user creation failed');
 const isolatedHeaders = { authorization: `Bearer ${isolatedUser.body.token}`, 'content-type': 'application/json' };
 const isolatedCart = await request('/api/cart', { headers: isolatedHeaders });
 assert(isolatedCart.status === 200 && isolatedCart.body.cart.items.length === 0, 'A new user inherited another user cart');
+
+const concurrencyRestaurants = await request('/api/restaurants?city=Bengaluru&openNow=true&limit=50', { headers: isolatedHeaders });
+assert(concurrencyRestaurants.status === 200, 'Could not load open restaurants for concurrent cart test');
+const concurrencyMenus = await Promise.all(concurrencyRestaurants.body.restaurants.map(async restaurant => {
+  const menu = await request(`/api/restaurants/${encodeURIComponent(restaurant.id)}/menu?limit=100`, { headers: isolatedHeaders });
+  return { restaurantId: restaurant.id, dish: menu.body.dishes?.find(item => item.eligibleForProfile !== false) };
+}));
+const concurrencyDishes = concurrencyMenus.filter(item => item.dish).slice(0, 2);
+assert(concurrencyDishes.length === 2 && concurrencyDishes[0].restaurantId !== concurrencyDishes[1].restaurantId,
+  'Two eligible restaurant menus are required for concurrent cart isolation coverage');
+const concurrentAdds = await Promise.all(concurrencyDishes.map(item => request('/api/cart/items', {
+  method: 'POST', headers: isolatedHeaders,
+  body: JSON.stringify({ dishId: item.dish.id, quantity: 1 })
+})));
+assert(concurrentAdds.filter(result => result.status === 201).length === 1 &&
+  concurrentAdds.filter(result => result.status === 409).length === 1,
+  `Concurrent additions from different restaurants did not preserve single-restaurant cart invariant: ${JSON.stringify(concurrentAdds.map(result => ({ status: result.status, body: result.body }))) }`);
+const concurrencyCart = await request('/api/cart', { headers: isolatedHeaders });
+assert(concurrencyCart.status === 200 && concurrencyCart.body.cart.items.length === 1,
+  'Concurrent additions left multiple restaurants or unexpected items in the cart');
 const crossUserMutation = await request(`/api/cart/items/${encodeURIComponent(cart.body.cart.items[0].id)}`, {
   method: 'PATCH', headers: isolatedHeaders, body: JSON.stringify({ quantity: 2 })
 });
