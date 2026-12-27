@@ -95,7 +95,9 @@ All commerce routes below require `Authorization: Bearer <JWT>`, except health, 
 - Order preview is mandatory. Its confirmation ID is user-bound, expires after 10 minutes, and is single-use.
 - Cart changes invalidate outstanding confirmations. Order placement revalidates the cart snapshot and profile inside a serializable database transaction.
 - The saved profile budget is a default meal-spend preference, not a hard checkout ceiling. Explicit total caps stated in the current request are enforced on cart mutations by the Commerce API and checked by the agent before creating an order preview.
-- For orders above ₹2,000, preview marks a second approval as required. Placement returns HTTP 409 unless the agent supplies `highValueApproval: true` after obtaining that additional explicit user approval.
+- For orders above ₹2,000, preview marks a second approval as required. The MCP `place_order` tool requests a separate explicit approval through MCP elicitation; the Commerce API accepts the approval only with a short-lived, user-bound cryptographic proof. A caller-supplied approval flag is rejected.
+- Cancellation is an atomic conditional transition and is allowed only while an order is `PLACED` or `ACCEPTED`.
+- Reorder rechecks the user's current profile city, restaurant opening hours, diet and allergen constraints before rebuilding the cart.
 - The simulator advances `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
 
 Restaurant distance and travel-time estimates are returned when profile latitude/longitude are set. Travel time currently uses an explicitly labelled 20 km/h city-average assumption; it is not live traffic data.
@@ -128,7 +130,7 @@ The MCP server requires the same `JWT_SECRET` as the Commerce API. It verifies t
 - `track_order`
 - `cancel_order`
 
-The `place_order` tool requires a confirmation ID from `preview_order`. Above ₹2,000 it also requires `highValueApproval: true`, which the agent must send only after obtaining a second explicit user approval.
+The `place_order` tool requires a confirmation ID from `preview_order`. Above ₹2,000 it triggers a separate MCP elicitation for explicit user approval. The approval is bound to the authenticated user and confirmation ID with a short-lived proof; it is not a caller-controlled boolean.
 
 ## Genie web app and agent — Stage 4
 
@@ -167,9 +169,9 @@ The agent smoke test uses the configured provider when available and exercises t
 
 ### Continuous integration
 
-GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle and high-value approval. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
+GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle, high-value approval, and account isolation for chat sessions, orders, favourites and saved addresses. They also verify that cross-account mutations cannot change the owner's data. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
-Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52040581959). The dependency audit reported zero vulnerabilities.
+Latest full integration run: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52051007581). The dependency audit reported zero vulnerabilities.
 
 ## Evaluation harness — Stage 5
 
