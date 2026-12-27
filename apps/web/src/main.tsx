@@ -4,6 +4,7 @@ import App from './App';
 import './styles.css';
 import './visual-refresh.css';
 import './storefront.css';
+import './mobile-responsive-fixes.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>
