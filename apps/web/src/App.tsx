@@ -712,6 +712,17 @@ export default function App() {
     } finally { setSessionActionBusy(false); }
   }
 
+  function syncSessionSummary(sessionId: string, history: ChatMessage[]) {
+    const firstUserMessage = history.find(message => message.role === 'user')?.content ?? '';
+    const latestMessage = history.at(-1)?.content ?? '';
+    setChatSessions(current => current.map(session => session.id === sessionId ? {
+      ...session,
+      title: firstUserMessage.slice(0, 54) || 'New chat',
+      preview: latestMessage.slice(0, 120),
+      updatedAt: new Date().toISOString()
+    } : session).sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
+  }
+
   async function sendMessage(text = draft, retry = false) {
     const value = text.trim();
     if (!value || !token || busy) return;
@@ -831,7 +842,7 @@ export default function App() {
       }
       if (activeSessionId) {
         await api('/api/chat/sessions/' + activeSessionId + '/messages', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
-        setChatSessions(current => current.map(session => session.id === activeSessionId ? { ...session, title: messagesRef.current.find(message => message.role === 'user')?.content.slice(0, 54) || 'New chat', preview: messagesRef.current.find(message => message.role === 'user')?.content ?? '', updatedAt: new Date().toISOString() } : session).sort((a,b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))));
+        syncSessionSummary(activeSessionId, messagesRef.current);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Agent request failed';
@@ -852,6 +863,7 @@ export default function App() {
             method: 'PUT',
             body: JSON.stringify({ messages: failedHistory })
           });
+          syncSessionSummary(activeSessionId, failedHistory);
         } catch (saveError) {
           persistenceError = ' · Conversation could not be saved: ' + (saveError instanceof Error ? saveError.message : 'unknown error');
         }
