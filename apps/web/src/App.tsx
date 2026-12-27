@@ -313,7 +313,9 @@ export default function App() {
 
   useEffect(() => {
     if (!token) return;
+    const requestEpoch = authEpochRef.current;
     refreshData(token).catch(error => {
+      if (requestEpoch !== authEpochRef.current) return;
       setAuthError(error.message);
       sessionStorage.removeItem('twiggy_token');
       setToken('');
