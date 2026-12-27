@@ -3251,3 +3251,75 @@ button, input, textarea, select { font-family: inherit !important; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
 }
+
+
+/* Layout regression hotfix: keep Order Desk in the right desktop rail. */
+@media (min-width: 1100px) {
+  .workspace {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    column-gap: 20px !important;
+    row-gap: 0 !important;
+    width: 100% !important;
+    max-width: 1720px !important;
+    min-height: calc(100dvh - 72px) !important;
+    height: calc(100dvh - 72px) !important;
+    overflow: hidden !important;
+  }
+  .workspace > .chat-column-v2 {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+  .workspace > .side-panel {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: calc(100% - 36px) !important;
+    min-height: 0 !important;
+    margin: 18px 0 !important;
+    transform: none !important;
+    visibility: visible !important;
+    align-self: stretch !important;
+  }
+  .workspace > .mobile-panel-backdrop { display: none !important; }
+}
+@media (min-width: 1400px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 350px !important; }
+}
+@media (max-width: 1099px) {
+  .workspace {
+    display: block !important;
+    height: auto !important;
+    min-height: calc(100dvh - 72px) !important;
+    overflow: visible !important;
+  }
+  .workspace > .chat-column-v2 {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .workspace > .side-panel {
+    position: fixed !important;
+    inset: 0 0 0 auto !important;
+    z-index: 120 !important;
+    width: min(410px, 94vw) !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    transform: translateX(110%) !important;
+    visibility: visible !important;
+  }
+  .workspace > .side-panel.mobile-open { transform: translateX(0) !important; }
+}
