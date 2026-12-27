@@ -833,36 +833,48 @@ app.patch('/api/cart/items/:itemId', authenticate, async (req: AuthRequest, res,
   try {
     const parsed = updateCartSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid quantity', details: parsed.error.flatten() });
-    const cart = await getActiveCart(req.userId!);
-    const item = cart.items.find(x => x.id === req.params.itemId);
-    if (!item) return res.status(404).json({ error: 'Cart item not found' });
-    const proposedTotal = cart.items.reduce((sum, current) =>
-      sum + (current.id === item.id ? current.dish.price * parsed.data.quantity : current.dish.price * current.quantity), 0);
-    if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
-      return res.status(409).json({ error: `Updating this item would exceed the requested total limit of ₹${parsed.data.maxTotal}`, proposedTotal });
-    }
-    await prisma.cartItem.update({ where: { id: item.id }, data: { quantity: parsed.data.quantity } });
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    await withSerializableRetry(async tx => {
+      const cart = await tx.cart.findUnique({
+        where: { userId: req.userId! },
+        include: { items: { include: { dish: true } } }
+      });
+      const item = cart?.items.find(x => x.id === req.params.itemId);
+      if (!item) throw Object.assign(new Error('Cart item not found'), { statusCode: 404 });
+      const proposedTotal = cart!.items.reduce((sum, current) =>
+        sum + (current.id === item.id ? current.dish.price * parsed.data.quantity : current.dish.price * current.quantity), 0);
+      if (parsed.data.maxTotal !== undefined && proposedTotal > parsed.data.maxTotal) {
+        throw Object.assign(new Error(`Updating this item would exceed the requested total limit of ₹${parsed.data.maxTotal}`), { statusCode: 409 });
+      }
+      await tx.cartItem.update({ where: { id: item.id }, data: { quantity: parsed.data.quantity } });
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    });
     return res.json({ message: 'Cart item quantity updated' });
   } catch (error) { return next(error); }
 });
 
 app.delete('/api/cart/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const cart = await getActiveCart(req.userId!);
-    const item = cart.items.find(x => x.id === req.params.itemId);
-    if (!item) return res.status(404).json({ error: 'Cart item not found' });
-    await prisma.cartItem.delete({ where: { id: item.id } });
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    await withSerializableRetry(async tx => {
+      const cart = await tx.cart.findUnique({
+        where: { userId: req.userId! },
+        include: { items: { select: { id: true } } }
+      });
+      const item = cart?.items.find(x => x.id === req.params.itemId);
+      if (!item) throw Object.assign(new Error('Cart item not found'), { statusCode: 404 });
+      await tx.cartItem.delete({ where: { id: item.id } });
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    });
     return res.json({ message: 'Cart item removed' });
   } catch (error) { return next(error); }
 });
 
 app.delete('/api/cart', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    const cart = await getActiveCart(req.userId!);
-    await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
-    await prisma.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    await withSerializableRetry(async tx => {
+      const cart = await tx.cart.findUnique({ where: { userId: req.userId! }, select: { id: true } });
+      if (cart) await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await tx.orderConfirmation.updateMany({ where: { userId: req.userId!, consumedAt: null }, data: { consumedAt: new Date() } });
+    });
     return res.json({ message: 'Cart cleared' });
   } catch (error) { return next(error); }
 });
