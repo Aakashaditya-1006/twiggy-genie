@@ -251,6 +251,7 @@ export default function App() {
   const [addressDraft, setAddressDraft] = useState({ label: 'Home', recipient: '', phone: '', addressLine: '', city: 'Bengaluru', isDefault: false });
   const [addressBusy, setAddressBusy] = useState(false);
   const [addressError, setAddressError] = useState('');
+  const authEpochRef = useRef(0);
   const messagesEnd = useRef<HTMLDivElement>(null);
   const toolHistoryRef = useRef<ToolHistory[]>([]);
   const messagesRef = useRef<ChatMessage[]>([]);
@@ -276,6 +277,7 @@ export default function App() {
   }, [token, trackedOrder?.id, trackedOrder?.status]);
 
   const refreshData = useCallback(async (auth: string) => {
+    const requestEpoch = authEpochRef.current;
     const [p, c, o, f, d, sessionResult] = await Promise.all([
       api('/api/profile', auth),
       api('/api/cart', auth),
@@ -284,6 +286,7 @@ export default function App() {
       api('/api/favorites/dishes', auth),
       api('/api/chat/sessions', auth)
     ]);
+    if (requestEpoch !== authEpochRef.current) return;
     setProfile(p.profile);
     setProfileDraft(p.profile);
     setCart(c.cart);
@@ -296,10 +299,12 @@ export default function App() {
       const current = sessions[0];
       setActiveSessionId(current.id);
       const selected = await api('/api/chat/sessions/' + current.id, auth);
+      if (requestEpoch !== authEpochRef.current) return;
       const history = (selected.messages ?? []).map((message: any) => ({ role: message.role, content: message.content }));
       messagesRef.current = history; setMessages(history);
     } else {
       const created = await api('/api/chat/sessions', auth, { method: 'POST', body: JSON.stringify({}) });
+      if (requestEpoch !== authEpochRef.current) return;
       const session = created.session as ChatSession;
       setChatSessions([session]); setActiveSessionId(session.id);
       messagesRef.current = []; setMessages([]);
@@ -379,6 +384,7 @@ export default function App() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error ?? 'Authentication failed');
+      authEpochRef.current += 1;
       sessionStorage.setItem('twiggy_token', body.token);
       setToken(body.token);
       const greeting = [{ role: 'assistant' as const, content: `Hello${body.user?.name ? ` ${body.user.name}` : ''}. Tell me what you would like to eat, and I will check restaurants and menus against your profile.` }];
@@ -390,11 +396,13 @@ export default function App() {
   }
 
   function logout() {
+    authEpochRef.current += 1;
     sessionStorage.removeItem('twiggy_token');
     setToken('');
     setProfile(null);
     setProfileDraft(null);
     setMessages([]);
+    setBusy(false);
     messagesRef.current = [];
     setChatSessions([]);
     setActiveSessionId('');
@@ -754,6 +762,7 @@ export default function App() {
   async function sendMessage(text = draft, retry = false) {
     const value = text.trim();
     if (!value || !token || busy) return;
+    const requestEpoch = authEpochRef.current;
     setDraft('');
     setChatError('');
     const baseMessages = retry && messagesRef.current.at(-1)?.role === 'assistant' && !messagesRef.current.at(-1)?.content ? messagesRef.current.slice(0, -1) : messagesRef.current;
@@ -786,12 +795,14 @@ export default function App() {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.error ?? `Agent request failed: ${response.status}`);
       }
+      if (requestEpoch !== authEpochRef.current) return;
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
       let assistantText = '';
 
       const handleEvent = async (event: string, data: any) => {
+        if (requestEpoch !== authEpochRef.current) return;
         if (event === 'token') {
           assistantText += data.text ?? '';
           setMessages(current => {
@@ -842,6 +853,7 @@ export default function App() {
           if (['add_to_cart', 'update_cart_item', 'remove_cart_item', 'clear_cart', 'view_cart', 'place_order', 'cancel_order', 'list_orders'].includes(data.name)) {
             try {
               const [c, o] = await Promise.all([api('/api/cart', token), api('/api/orders', token)]);
+              if (requestEpoch !== authEpochRef.current) return;
               setCart(c.cart);
               setOrders(o.orders);
             } catch { /* The tool result remains visible; the next refresh can recover. */ }
@@ -854,7 +866,9 @@ export default function App() {
       };
 
       while (true) {
+        if (requestEpoch !== authEpochRef.current) { await reader.cancel(); break; }
         const { value: chunk, done } = await reader.read();
+        if (requestEpoch !== authEpochRef.current) { await reader.cancel(); break; }
         buffer += decoder.decode(chunk ?? new Uint8Array(), { stream: !done });
         const blocks = buffer.split(/\r?\n\r?\n/);
         buffer = blocks.pop() ?? '';
@@ -868,11 +882,13 @@ export default function App() {
         const parsed = parseSseBlock(buffer);
         if (parsed) await handleEvent(parsed.event, parsed.data);
       }
-      if (activeSessionId) {
+      if (requestEpoch === authEpochRef.current && activeSessionId) {
         await api('/api/chat/sessions/' + activeSessionId + '/messages', token, { method: 'PUT', body: JSON.stringify({ messages: messagesRef.current }) });
+        if (requestEpoch !== authEpochRef.current) return;
         syncSessionSummary(activeSessionId, messagesRef.current);
       }
     } catch (error) {
+      if (requestEpoch !== authEpochRef.current) return;
       const message = error instanceof Error ? error.message : 'Agent request failed';
       // Keep the user's prompt and a visible failure message in the session.
       // Previously, a failed stream left the user turn only in React state;
@@ -898,11 +914,11 @@ export default function App() {
       }
       setChatError(message + persistenceError);
     } finally {
-      setBusy(false);
-      if (token) {
+      if (requestEpoch === authEpochRef.current) setBusy(false);
+      if (requestEpoch === authEpochRef.current && token) {
         try {
           const c = await api('/api/cart', token);
-          setCart(c.cart);
+          if (requestEpoch === authEpochRef.current) setCart(c.cart);
         } catch { /* no-op */ }
       }
     }
