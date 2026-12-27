@@ -1,5 +1,5 @@
 /* Twiggy Genie storefront — reference-led rebuild */
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Space+Mono:wght@400;700&display=swap');
 :root{--tg-yellow:#ffd21f;--tg-ink:#10100e;--tg-cream:#fff8e8;--tg-red:#e64b2f;--tg-line:#171713}
 body,#root,.app-shell{background:var(--tg-cream);color:var(--tg-ink);font-family:'DM Sans',sans-serif}
 .topbar{height:66px;padding:0 clamp(16px,4vw,64px);background:var(--tg-yellow);border:0;border-bottom:2px solid var(--tg-ink);box-shadow:none}
@@ -1678,7 +1678,7 @@ body,.app-shell,.workspace{background:#f5eee4!important;color:#211c19}
    Twiggy Genie — premium visual system refresh
    Warm editorial surfaces, botanical green, citrus accents.
    ───────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Space+Mono:wght@400;700&display=swap');
+
 
 :root{
   --tg-bg:#f5f4ed;
