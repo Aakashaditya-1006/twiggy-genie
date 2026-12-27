@@ -1,6 +1,29 @@
 # Twiggy Genie
 
-Twiggy Genie is an AI-powered food-ordering agent for the India AI Open challenge.
+**Twiggy Genie** is a conversational, diet-aware food discovery and ordering assistant built for the India AI Open challenge. It combines a responsive React experience, a TypeScript commerce API, an authenticated remote MCP server, PostgreSQL persistence and an LLM-powered agent.
+
+## Live project
+
+- **Try the app:** https://twiggy-web-04x4.onrender.com
+- **Public repository:** https://github.com/Aakashaditya-1006/twiggy-genie
+- **Commerce API health:** https://twiggy-api-a2qn.onrender.com/health
+- **MCP endpoint:** https://twiggy-mcp-bkjl.onrender.com/mcp
+- **Submission overview:** [SUBMISSION.md](SUBMISSION.md)
+- **System architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Technical walkthrough:** [WALKTHROUGH.md](WALKTHROUGH.md)
+
+## Product capabilities
+
+- Conversational restaurant and dish discovery from the challenge catalogue.
+- Profile-aware filtering for city, diet, allergens and budget.
+- Restaurant/menu cards, live cart updates and persistent chat sessions.
+- Authenticated MCP tools for restaurant search, menus, cart and order operations.
+- Order preview and explicit approval before simulated placement.
+- Order history, tracking, cancellation, saved addresses and favourites.
+- Server-side enforcement of dietary, allergen, budget, restaurant-hours and order-confirmation rules.
+
+**Deployment note:** the application is deployed on Render. The order lifecycle is simulated; this is not a live restaurant, payment or delivery integration. The final 40-intent evaluation was not completed for this submission, so no full-suite success rate or benchmark claim is made.
+
 
 ## Stage 1 — Commerce foundation
 
@@ -172,7 +195,7 @@ The agent smoke test uses the configured provider when available and exercises t
 
 GitHub Actions validates the Node 22 monorepo, dependency audit, dataset integrity, strict opening-hours parser tests, TypeScript builds, PostgreSQL schema and seed, API smoke tests, MCP smoke tests and an authenticated agent-to-MCP streaming test. The API tests cover profile persistence, allergen and diet exclusions, closed restaurants, budget caps, order preview, replay protection, delivery lifecycle, high-value approval, and account isolation for chat sessions, orders, favourites and saved addresses. They also verify that cross-account mutations cannot change the owner's data, and that concurrent cancellation cannot be overwritten by order progression. The MCP tests verify required tools, authenticated execution and removal of the dataset's prompt-injection text.
 
-Latest full integration run after the order-concurrency and opening-hours fixes: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52054067284). The dependency audit reported zero vulnerabilities.
+Latest main-branch CI run for the submitted code: [all checks passed](https://github.com/Aakashaditya-1006/twiggy-genie/actions/runs/52144562389). This verifies the repository's automated build and regression suite; it is not a substitute for the unfinished 40-intent end-to-end evaluation.
 
 ## Evaluation harness — Stage 5
 
@@ -237,4 +260,4 @@ Import the repository into Vercel with the repository root as the project root. 
 
 Implemented: authenticated per-user carts and orders; database-enforced one-cart-per-user; diet/allergen validation; city-bound ordering; default-budget recommendation preference and explicit request-budget caps; strict opening-hours parsing for all challenge dataset formats (unknown schedules fail closed); server-verified high-value approval; single-use order confirmations; atomic preview replacement; concurrency-safe order progression and cancellation; ETA filtering; typed MCP input/output schemas; streaming agent tool traces.
 
-The evaluation harness supports checkpointing and resuming. The final 40-intent evaluation is intentionally pending until implementation, CI and deployment checks are complete. Do not publish task-success, safety, latency or cost claims until the final report has been generated and reviewed.
+The evaluation harness supports checkpointing and resuming. The final 40-intent evaluation was not completed before submission. Partial evaluation attempts produced mixed outcomes and long response times, so they are not presented as a valid benchmark. Do not infer a full-suite task-success rate, safety score, latency or cost from those partial runs.
