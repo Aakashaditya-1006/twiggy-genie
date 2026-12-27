@@ -231,6 +231,9 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authForm, setAuthForm] = useState({ email: '', password: '', name: '', city: 'Bengaluru' });
   const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [orderConfirmBusy, setOrderConfirmBusy] = useState(false);
+  const [orderStatusMessage, setOrderStatusMessage] = useState('');
   const [profileError, setProfileError] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -296,16 +299,15 @@ export default function App() {
   const messagesRef = useRef<ChatMessage[]>([]);
 
   useEffect(() => {
-    if (!MCP) {
-      setMcpHealth('unconfigured');
-      return;
-    }
     let cancelled = false;
+    // Wake the free-tier API and its database as soon as the sign-in page loads,
+    // rather than making the first user action pay the cold-start delay.
+    void fetch(`${API}/health`, { signal: AbortSignal.timeout(45000) }).catch(() => undefined);
     const checkMcpHealth = async () => {
       try {
-        const response = await fetch(`${MCP}/health`, { signal: AbortSignal.timeout(5000) });
+        const response = await fetch(`${API}/api/mcp/health`, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
         const body = await response.json().catch(() => ({}));
-        if (!cancelled) setMcpHealth(response.ok && body.ok === true && body.service === 'twiggy-mcp-server' ? 'online' : 'offline');
+        if (!cancelled) setMcpHealth(response.ok && body.ok === true ? 'online' : 'offline');
       } catch {
         if (!cancelled) setMcpHealth('offline');
       }
@@ -439,7 +441,38 @@ export default function App() {
     return after.filter(message => /^(yes|y|yeah|yep|sure|confirm|confirmed|go ahead|proceed|place the order|do it|approved)[.! ]*$/i.test(message.content.trim())).length;
   }, [latestPreview, messages, toolHistory]);
 
+  async function confirmOrder() {
+    if (!token || !latestPreview?.confirmationId || orderConfirmBusy) return;
+    if (latestPreview.requiresAdditionalHighValueApproval) {
+      void sendMessage('yes');
+      return;
+    }
+    setOrderConfirmBusy(true);
+    setOrderStatusMessage('');
+    setChatError('');
+    try {
+      const result = await api('/api/orders', token, {
+        method: 'POST',
+        body: JSON.stringify({ confirmationId: latestPreview.confirmationId })
+      });
+      const [cartResult, orderResult] = await Promise.all([api('/api/cart', token), api('/api/orders', token)]);
+      setCart(cartResult.cart);
+      setOrders(orderResult.orders ?? []);
+      setToolHistory([]);
+      toolHistoryRef.current = [];
+      setOrderStatusMessage(`Order placed successfully. Order ID: ${result.order?.id ?? 'confirmed'}.`);
+      setActiveTab('orders');
+      setMobilePanel(false);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : 'Could not place order. Your cart has not been cleared.');
+    } finally {
+      setOrderConfirmBusy(false);
+    }
+  }
+
   async function authenticate() {
+    if (authBusy) return;
+    setAuthBusy(true);
     setAuthError('');
     try {
       const path = authMode === 'login' ? '/api/auth/login' : '/api/auth/signup';
@@ -461,6 +494,8 @@ export default function App() {
       setMessages(greeting);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Authentication failed');
+    } finally {
+      setAuthBusy(false);
     }
   }
 
@@ -1048,7 +1083,7 @@ export default function App() {
                 <label>Password<input type="password" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} placeholder="At least 10 characters" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} /></label>
                 {authMode === 'signup' && <label>City<select value={authForm.city} onChange={e => setAuthForm({ ...authForm, city: e.target.value })}>{['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'].map(city => <option key={city}>{city}</option>)}</select></label>}
                 {authError && <div className="inline-error">{authError}</div>}
-                <button className="auth-v4-submit" onClick={authenticate}>{authMode === 'login' ? 'Sign in' : 'Create account'} <ArrowUp size={17} /></button>
+                <button className="auth-v4-submit" onClick={() => void authenticate()} disabled={authBusy}>{authBusy ? 'Connecting…' : authMode === 'login' ? 'Sign in' : 'Create account'} {authBusy ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={17} />}</button>
               </div>
               <div className="auth-v4-security"><ShieldCheck size={15} /> Your profile and orders are scoped to your account.</div>
               <div className="auth-v4-card-foot"><span>GOOD FOOD. GOOD MOOD.</span><span>EST. 2026</span></div>
@@ -1223,6 +1258,7 @@ export default function App() {
             {chatError && <div className="chat-error" role="alert"><CircleHelp size={15} /><span>{chatError}</span><button type="button" onClick={() => { const lastUser = [...messagesRef.current].reverse().find(message => message.role === 'user'); if (lastUser) void sendMessage(lastUser.content, true); }} disabled={busy}>Try again</button></div>}
             <div ref={messagesEnd} />
           </div>
+          {orderStatusMessage && <div className="order-success" role="status">{orderStatusMessage}</div>}
           {latestPreview && (
             <div className="preview-banner">
               <div className="preview-banner-head"><span><CreditCard size={15} /> ORDER PREVIEW</span><span className="preview-total">₹{latestPreview.order?.total}</span></div>
@@ -1231,8 +1267,8 @@ export default function App() {
                 <small><MapPin size={12} /> {latestPreview.order?.deliveryAddress}</small>
               </div>
               {latestPreview.requiresAdditionalHighValueApproval
-                ? <button className="confirm-button" disabled={busy || approvalCount >= 2} onClick={() => sendMessage('yes')}>{approvalCount === 0 ? 'Approve preview · 1 of 2' : approvalCount === 1 ? 'Give second approval · 2 of 2' : 'Approvals submitted'} <Check size={15} /></button>
-                : <button className="confirm-button" disabled={busy || approvalCount >= 1} onClick={() => sendMessage('yes')}>{approvalCount === 0 ? 'Confirm this order' : 'Confirmation submitted'} <Check size={15} /></button>}
+                ? <button className="confirm-button" disabled={busy || approvalCount >= 2} onClick={() => void confirmOrder()}>{approvalCount === 0 ? 'Approve preview · 1 of 2' : approvalCount === 1 ? 'Give second approval · 2 of 2' : 'Approvals submitted'} <Check size={15} /></button>
+                : <button className="confirm-button" disabled={busy || orderConfirmBusy} onClick={() => void confirmOrder()}>{orderConfirmBusy ? 'Placing order…' : 'Confirm and place order'} <Check size={15} /></button>}
               <div className="preview-expiry">Confirmation expires in 10 minutes. Cart changes require a new preview.</div>
             </div>
           )}
@@ -1251,7 +1287,7 @@ export default function App() {
         <aside className={`side-panel ${mobilePanel ? 'mobile-open' : ''}`} aria-label="Order desk">
           <div className="side-head">
             <div><div className="eyebrow">YOUR SESSION</div><h3>Order desk</h3></div>
-            <button className="icon-button mobile-close" type="button" aria-label="Close order desk" onClick={() => setMobilePanel(false)}><X size={18} /></button>
+            <button className="icon-button mobile-close" type="button" aria-label="Close order desk" title="Close order desk" onClick={() => setMobilePanel(false)}><X size={18} /></button>
           </div>
           <div className="side-tabs">
             <button className={activeTab === 'cart' ? 'active' : ''} onClick={() => setActiveTab('cart')}><ShoppingBag size={15} /> Cart <span>{cart?.itemCount ?? 0}</span></button>
